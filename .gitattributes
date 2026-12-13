@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bin binary
+*.exe binary
+*.ico binary
+*.png binary
+*.zip binary
+licenses/*.txt text eol=lf -whitespace
+windows/driver/LICENSE.txt text eol=lf -whitespace

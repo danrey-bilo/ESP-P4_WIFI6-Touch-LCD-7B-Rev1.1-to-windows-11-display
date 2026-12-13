@@ -1,0 +1,7 @@
+# Keep the 7B factory app and storage untouched. Never merge across these gaps.
+# Name, Type, SubType, Offset, Size
+nvs,     data, nvs,     0x9000,   0x6000
+phy_init,data, phy,     0xf000,   0x1000
+original,data, 0x40,    0x10000,  0x800000
+storage, data, spiffs,  0x810000, 0x700000
+screen,  app,  factory, 0xf10000, 0x100000

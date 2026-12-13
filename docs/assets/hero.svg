@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="424" viewBox="0 0 1280 424" role="img" aria-labelledby="title description">
+  <title id="title">P4 Display · Waveshare 7B Rev1.1</title>
+  <desc id="description">Семидюймовый сенсорный монитор Windows 11 с графиком нагрузки и кабелем USB-C.</desc>
+  <defs>
+    <linearGradient id="base" x2="1" y2=".6">
+      <stop stop-color="#081220"/><stop offset="1" stop-color="#102739"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#14878c" stop-opacity=".5"/><stop offset="1" stop-color="#14878c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sky" x2=".24" y2="1">
+      <stop stop-color="#1a3672"/><stop offset=".5" stop-color="#576fc0"/><stop offset=".8" stop-color="#eb9c91"/><stop offset="1" stop-color="#ffd498"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".9" y2="1">
+      <stop stop-color="#afdae3"/><stop offset=".3" stop-color="#425674"/><stop offset=".7" stop-color="#25324d"/><stop offset="1" stop-color="#8fbbbe"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2=".7" y2="1">
+      <stop stop-color="#82ded7"/><stop offset=".44" stop-color="#3182a5"/><stop offset="1" stop-color="#173365"/>
+    </linearGradient>
+    <linearGradient id="graph" x2="0" y2="1">
+      <stop stop-color="#54f6dc" stop-opacity=".5"/><stop offset="1" stop-color="#54f6dc" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#abd6f5" stroke-opacity=".16"/>
+    </pattern>
+    <clipPath id="screen"><rect width="512" height="300" rx="8"/></clipPath>
+  </defs>
+  <rect width="1280" height="424" rx="24" fill="url(#base)"/>
+  <ellipse cx="929" cy="214" rx="428" ry="210" fill="url(#glow)"/>
+  <path d="M512 0H1256Q1280 0 1280 24V400Q1280 424 1256 424H512Z" fill="url(#grid)" opacity=".55"/>
+  <g fill="none" stroke="#81c5cf" opacity=".23">
+    <circle cx="949" cy="213" r="278"/><circle cx="949" cy="213" r="300" stroke-dasharray="2 8"/>
+    <path d="M558 64h12m-6 -6v12m605 301h12m-6 -6v12"/>
+  </g>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M475 424v-9q0-30 30-30h36q33 0 33-33v-64q0-34 34-34h47" stroke="#030b14" stroke-width="16"/>
+    <path d="M475 424v-9q0-30 30-30h36q33 0 33-33v-64q0-34 34-34h47" stroke="#3b556a" stroke-width="11"/>
+    <path d="M472 424v-9q0-33 33-33h36q30 0 30-30v-64q0-37 37-37h47" stroke="#a9cad3" stroke-width="2.5"/>
+  </g>
+  <rect x="601" y="245" width="27" height="18" rx="4" fill="#263e53"/>
+  <rect x="611" y="238" width="52" height="32" rx="7" fill="#9bb6c9"/>
+  <path d="M618 241h37" stroke="#e1f6fc" stroke-width="2"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <g transform="translate(68 72)" fill="none" stroke="#5eeee0" stroke-width="3.5">
+      <rect x="0" y="0" width="40" height="26" rx="5"/>
+      <rect x="22" y="13" width="30" height="21" rx="4" fill="#102535"/>
+      <path d="M5 33h11"/>
+      <circle cx="44" cy="27" r="2.8" fill="#5eeee0" stroke="none"/>
+    </g>
+    <text x="140" y="97" fill="#74f1dc" font-size="17" font-weight="600" letter-spacing="3">WAVESHARE 7B  /  REV 1.1</text>
+    <text x="62" y="205" font-size="93" fill="#f3f8ff" font-weight="700" letter-spacing="-4">P4 Display</text>
+    <text x="68" y="258" font-size="27" fill="#c6d8e6">Сенсорный экран для Windows 11</text>
+    <path d="M70 300H478" stroke="#496172"/>
+    <g fill="#e1f4fc" font-size="21" font-weight="600">
+      <text x="68" y="347">1024 × 600</text>
+      <text x="236" y="347">USB-C</text>
+      <text x="366" y="347">GT911</text>
+    </g>
+    <g fill="#59ebd7"><circle cx="205" cy="340" r="3"/><circle cx="335" cy="340" r="3"/></g>
+    <g transform="translate(677 62) rotate(-4 256 150)">
+      <rect x="-18" y="-8" width="554" height="342" rx="29" fill="#040916" opacity=".58"/>
+      <rect x="-20" y="-19" width="552" height="342" rx="26" fill="#101524" stroke="url(#rim)" stroke-width="3"/>
+      <rect x="-17" y="-17" width="546" height="334" rx="24" fill="#050c17" stroke="#2e435e"/>
+      <g clip-path="url(#screen)">
+        <rect width="512" height="300" fill="url(#sky)"/>
+        <circle cx="411" cy="110" r="53" fill="#ffe2b3"/>
+        <path d="M0 195L140 127 182 155 268 93 303 119 341 104 435 153 494 109 512 125V300H0" fill="#6462a3"/>
+        <path d="M0 187L120 145 242 202 328 167 374 127 403 150 451 122 475 131 512 85V300H0" fill="url(#ridge)"/>
+        <path d="M226 200L326 171 376 128 355 164 389 145 319 192" fill="#b5ecda" opacity=".55"/>
+        <path d="M0 210L127 141 240 195 268 175 347 219 408 177 446 164 512 117V300H0" fill="#155079"/>
+        <path d="M0 201C90 216 201 262 300 227S409 238 512 163V300H0" fill="#0c3156"/>
+        <path d="M100 300Q325 265 388 235T512 215V300" fill="#08233e"/>
+        <rect x="25" y="24" width="256" height="211" rx="14" fill="#081930" fill-opacity=".92" stroke="#97c9e6" stroke-opacity=".54"/>
+        <g fill="#7fa7cd"><circle cx="44" cy="41" r="3"/><circle cx="55" cy="41" r="3"/><circle cx="66" cy="41" r="3"/></g>
+        <text x="45" y="77" font-size="14" font-weight="600" fill="#b9d1e4" letter-spacing="1.5">CPU</text>
+        <text x="262" y="84" font-size="35" text-anchor="end" font-weight="600" fill="#f7fcff">38%</text>
+        <path d="M45 103H261M45 126H261M45 149H261M45 172H261M99 103V172M153 103V172M207 103V172" stroke="#436283" stroke-width=".8" opacity=".72"/>
+        <path d="M45 161L60 148 72 153 84 138 97 146 110 110 123 135 137 129 151 153 164 150 178 113 190 139 204 146 217 128 234 132 248 115 261 139V177H45" fill="url(#graph)"/>
+        <path d="M45 161L60 148 72 153 84 138 97 146 110 110 123 135 137 129 151 153 164 150 178 113 190 139 204 146 217 128 234 132 248 115 261 139" fill="none" stroke="#65f5da" stroke-linejoin="round" stroke-width="2.5"/>
+        <circle cx="261" cy="139" r="4" fill="#65f5da"/>
+        <text x="45" y="210" font-size="14" fill="#b9d1e4" font-weight="600" letter-spacing="1.5">RAM</text>
+        <rect x="99" y="202" width="162" height="6" rx="3" fill="#28425f"/>
+        <rect x="99" y="202" width="92" height="6" rx="3" fill="#8daaff"/>
+        <g transform="translate(416 198)" stroke="#d7fffb" fill="none">
+          <circle r="33" stroke-width="1.5" opacity=".6"/><circle r="23" stroke-width="2.5"/><circle r="9" fill="#d7fffb"/>
+        </g>
+        <rect y="263" width="512" height="37" fill="#081630" opacity=".88"/>
+        <g transform="translate(190 273)">
+          <path fill="#59b5ff" d="M0 0h8v8H0zm10 0h8v8h-8zM0 10h8v8H0zm10 0h8v8h-8z"/>
+          <path fill="#ffca6c" d="M34 1h8l3 3h10v13H34z"/>
+          <rect x="71" y="1" width="19" height="16" rx="3" fill="#6de5d9"/>
+          <path d="M74 12l4-6 4 5 5-5" fill="none" stroke="#0a3052" stroke-width="2"/>
+          <circle cx="115" cy="9" r="9" fill="#949fff"/><path d="M113 5v8l6-4z" fill="#fff"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
