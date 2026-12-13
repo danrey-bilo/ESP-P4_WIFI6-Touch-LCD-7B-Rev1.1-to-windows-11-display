@@ -96,6 +96,27 @@ internal static class Diagnostics
             Check(!Wire.AcceptsReady(ready, null), "malformed board id");
             report.WriteLine("OK USB pairing, MAC mismatch, reused COM, unknown UART and native port priority");
 
+            var tracker = new DisplayPresence.Tracker();
+            Check(!tracker.Requested([native], 0), "no session at startup");
+            using (var online = new DisplayPresence(native))
+            {
+                Check(tracker.Requested([native], 100), "paired native USB session");
+                Check(!tracker.Requested([], 200), "unplug before the session handle closes");
+                Check(tracker.Requested([native], 300), "native USB reconnect");
+                Check(!tracker.Requested([other, uart], 400), "different device on the old port");
+            }
+            Check(!tracker.Requested([native], 500), "lost session cannot reopen the screen");
+            using (var online = new DisplayPresence(binding.Match([uart])!))
+                Check(tracker.Requested([uart], 600), "paired UART reconnect");
+            Check(tracker.Requested([uart], 1000), "short UAC handover on the same board");
+            Check(!tracker.Requested([uart], 2100), "session ended while USB stayed attached");
+            Check(DeviceNodes.Decide(false, 8, 0) == DeviceNodes.Action.Disable, "remove missing display");
+            Check(DeviceNodes.Decide(true, 0, 22) == DeviceNodes.Action.Enable, "enable returning display");
+            Check(DeviceNodes.Decide(false, 0, 22) == DeviceNodes.Action.None, "already disabled");
+            Check(DeviceNodes.Decide(true, 8, 0) == DeviceNodes.Action.None, "already running");
+            Check(DeviceNodes.Decide(true, 0, 10) == DeviceNodes.Action.None, "ignore unrelated device errors");
+            report.WriteLine($"OK adapter policy, disconnect, port reuse, exit and reconnect. Adapter available: {Displays.Available()}");
+
             using var video = new Video();
             using (var g = Graphics.FromImage(video.Image))
             {
@@ -105,7 +126,7 @@ internal static class Diagnostics
                 using var accent = new SolidBrush(Color.FromArgb(90, 224, 205));
                 g.DrawString("P4 Display", heading, Brushes.White, 64, 70);
                 g.DrawString("USB-C    /    1024 × 600    /    GT911", detail, accent, 69, 150);
-                g.DrawString("Тест передачи из Windows", detail, Brushes.White, 69, 256);
+                g.DrawString("Windows display test", detail, Brushes.White, 69, 256);
                 g.DrawRectangle(Pens.White, 0, 0, 1023, 599);
                 for (int i = 0; i < 64; i++)
                 {

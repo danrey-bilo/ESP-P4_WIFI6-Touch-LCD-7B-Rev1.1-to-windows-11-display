@@ -16,7 +16,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>screen.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Authors>danrey-bilo</Authors>
     <Copyright>Copyright © 2026 danrey-bilo</Copyright>
     <Description>USB-C touch display for Windows 11</Description>
@@ -24,6 +24,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.IO.Ports" Version="10.0.15" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
     <EmbeddedResource Include="driver\VirtualDisplayDriver-x64.zip" LogicalName="driver.zip" />
     <EmbeddedResource Include="driver\LICENSE.txt" LogicalName="LICENSE.txt" />
     <EmbeddedResource Include="..\LICENSE" LogicalName="P4Display-LICENSE.txt" />

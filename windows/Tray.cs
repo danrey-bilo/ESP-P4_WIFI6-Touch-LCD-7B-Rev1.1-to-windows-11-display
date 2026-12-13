@@ -11,11 +11,11 @@ internal sealed class Tray : ApplicationContext
     volatile bool keepDisplay;
     readonly bool admin = Program.IsAdmin;
     readonly NotifyIcon icon;
-    readonly ToolStripMenuItem statusItem = new("Поиск платы…") { Enabled = false };
+    readonly ToolStripMenuItem statusItem = new("Looking for the board…") { Enabled = false };
     readonly System.Windows.Forms.Timer timer = new() { Interval = 300 };
     readonly Touch touch = new();
     readonly Task worker;
-    volatile string status = "Поиск платы…";
+    volatile string status = "Looking for the board…";
     volatile string rate = "";
     readonly bool touchAvailable;
 
@@ -23,28 +23,28 @@ internal sealed class Tray : ApplicationContext
     {
         touchAvailable = Touch.Initialize();
         touch.Enable(touchAvailable);
-        touch.FirstPress = ms => ThreadPool.QueueUserWorkItem(_ => Files.Log($"Сенсор. Первое нажатие принято API Windows за {ms:F1} мс"));
-        touch.FirstRelease = ms => ThreadPool.QueueUserWorkItem(_ => Files.Log($"Сенсор. Первое отпускание принято API Windows за {ms:F1} мс"));
+        touch.FirstPress = ms => ThreadPool.QueueUserWorkItem(_ => Files.Log($"Windows accepted the first touch press in {ms:F1} ms."));
+        touch.FirstRelease = ms => ThreadPool.QueueUserWorkItem(_ => Files.Log($"Windows accepted the first touch release in {ms:F1} ms."));
         var menu = new ContextMenuStrip();
         menu.Items.Add(statusItem);
-        menu.Items.Add("Параметры экрана", null, (_, _) => Files.Open("ms-settings:display"));
-        var sensor = new ToolStripMenuItem("Сенсор P4") { CheckOnClick = true, Checked = touchAvailable, Enabled = touchAvailable };
+        menu.Items.Add("Display settings", null, (_, _) => Files.Open("ms-settings:display"));
+        var sensor = new ToolStripMenuItem("P4 touch input") { CheckOnClick = true, Checked = touchAvailable, Enabled = touchAvailable };
         sensor.CheckedChanged += (_, _) => touch.Enable(sensor.Checked);
         menu.Items.Add(sensor);
-        var higher = new ToolStripMenuItem(admin ? "Управление окнами администратора" : "Управлять окнами администратора…")
+        var higher = new ToolStripMenuItem(admin ? "Control elevated windows" : "Control elevated windows…")
         {
             Checked = admin,
             Enabled = !admin && touchAvailable,
-            ToolTipText = "Запуск через UAC до выхода из программы. Автозапуск не меняется."
+            ToolTipText = "Run as administrator until you exit. Startup settings stay unchanged."
         };
         higher.Click += (_, _) => RequestAdmin();
         menu.Items.Add(higher);
-        var start = new ToolStripMenuItem("Запуск при входе") { CheckOnClick = true, Checked = Setup.AutoStart };
+        var start = new ToolStripMenuItem("Start at sign-in") { CheckOnClick = true, Checked = Setup.AutoStart };
         start.CheckedChanged += (_, _) => Setup.AutoStart = start.Checked;
         menu.Items.Add(start);
-        menu.Items.Add("Открыть журнал", null, (_, _) => ShowLog());
+        menu.Items.Add("Open log", null, (_, _) => ShowLog());
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Отключить и выйти", null, (_, _) => ExitThread());
+        menu.Items.Add("Disconnect and exit", null, (_, _) => ExitThread());
         icon = new NotifyIcon
         {
             Text = Files.Title,
@@ -62,8 +62,8 @@ internal sealed class Tray : ApplicationContext
             icon.Text = "P4 · " + value[..Math.Min(value.Length, 57)];
         };
         timer.Start();
-        Files.Log($"Запуск P4 Display {Files.Version}. " + (admin ? "Администратор. " : "Обычные права. ") +
-            (touchAvailable ? "Сенсор разрешён" : "Windows отклонила инициализацию сенсора"));
+        Files.Log($"Starting P4 Display {Files.Version}. " + (admin ? "Running as administrator. " : "Running as a standard user. ") +
+            (touchAvailable ? "Touch input enabled." : "Windows could not initialize touch input."));
         SystemEvents.DisplaySettingsChanged += LayoutChanged;
         SystemEvents.SessionEnding += Ending;
         worker = Task.Run(() => MonitorBoard(stop.Token));
@@ -85,7 +85,7 @@ internal sealed class Tray : ApplicationContext
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            Files.Log("Запрос UAC отменён. Сохранены обычные права.");
+            Files.Log("UAC prompt canceled. Continuing with standard privileges.");
         }
         catch (Exception ex) { MessageBox.Show(ex.Message, Files.Title); }
     }
@@ -96,7 +96,7 @@ internal sealed class Tray : ApplicationContext
         // Do not open an external editor with elevated privileges.
         try
         {
-            var log = new Form { Text = "Журнал P4 Display", ClientSize = new Size(810, 450) };
+            var log = new Form { Text = "P4 Display log", ClientSize = new Size(810, 450) };
             log.Controls.Add(new TextBox
             {
                 Dock = DockStyle.Fill,
@@ -118,42 +118,48 @@ internal sealed class Tray : ApplicationContext
         status = value;
     }
 
+    void DisconnectDisplay()
+    {
+        touch.SetTarget(null);
+        try { Displays.Detach(); }
+        catch (Exception ex) { Files.Log(ex.Message); }
+    }
+
     void MonitorBoard(CancellationToken cancel)
     {
-        bool detached = false;
-        long lastCheck = 0;
+        long nextCheck = 0;
         try
         {
             using var video = new Video();
-            video.FrameRate = fps => rate = fps >= 1 ? $" · {fps:F0} кадр/с" : " · покой";
+            video.FrameRate = fps => rate = fps >= 1 ? $" · {fps:F0} fps" : " · idle";
             while (!cancel.IsCancellationRequested)
             {
                 try
                 {
                     var binding = BoardBinding.Load() ??
-                        throw new InvalidOperationException("Выберите плату в установщике P4 Display.");
+                        throw new InvalidOperationException("Select your board in P4 Display Setup.");
                     var port = binding.Match(UsbPort.Connected());
                     if (port == null)
                     {
-                        if (!detached || Environment.TickCount64 - lastCheck > 7000)
+                        if (Environment.TickCount64 >= nextCheck)
                         {
-                            Displays.Detach();
-                            detached = true;
-                            lastCheck = Environment.TickCount64;
+                            DisconnectDisplay();
+                            nextCheck = Environment.TickCount64 + 3000;
                         }
-                        SetStatus("Ожидание USB-C");
-                        cancel.WaitHandle.WaitOne(900);
+                        SetStatus("Waiting for USB-C");
+                        cancel.WaitHandle.WaitOne(500);
                         continue;
                     }
                     string name = port.Name;
-                    SetStatus($"Подключение через {name}");
+                    SetStatus($"Connecting on {name}");
                     using var link = Link.Connect(port, cancel);
-                    detached = false;
+                    using var presence = DisplayPresence.Open(port, link, cancel);
+                    nextCheck = 0;
                     while (!cancel.IsCancellationRequested)
                     {
                         var target = Displays.Attach(cancel);
                         Displays.Remember(target.Bounds.Location);
-                        SetStatus($"1024×600 · {name} · " + (link.TouchPresent && touchAvailable ? "GT911" : "сенсор недоступен"));
+                        SetStatus($"1024×600 · {name} · " + (link.TouchPresent && touchAvailable ? "GT911" : "touch unavailable"));
                         video.Stream(link, target, touch, cancel);
                     }
                     link.Send(Wire.Idle);
@@ -164,26 +170,17 @@ internal sealed class Tray : ApplicationContext
                 }
                 catch (Exception ex)
                 {
-                    touch.SetTarget(null);
+                    // A stale COM entry does not prove that the paired firmware is alive.
+                    if (!keepDisplay) DisconnectDisplay();
                     SetStatus(ex.Message);
-                    if (!cancel.WaitHandle.WaitOne(800))
-                    {
-                        if (!detached && BoardBinding.Load()?.Match(UsbPort.Connected()) == null)
-                        {
-                            try { Displays.Detach(); detached = true; } catch (Exception error) { Files.Log(error.Message); }
-                        }
-                        cancel.WaitHandle.WaitOne(1000);
-                    }
+                    cancel.WaitHandle.WaitOne(900);
                 }
             }
         }
         finally
         {
-            touch.SetTarget(null);
-            if (!keepDisplay)
-            {
-                try { Displays.Detach(); } catch (Exception ex) { Files.Log(ex.Message); }
-            }
+            if (keepDisplay) touch.SetTarget(null);
+            else DisconnectDisplay();
         }
     }
 

@@ -30,6 +30,7 @@ internal sealed record UsbPort(string Name, string? Mac, string? Bridge)
                 if (parent?.GetValue("ContainerID") is not string container) continue;
                 foreach (var child in serial.GetSubKeyNames())
                 {
+                    if (!DeviceNodes.IsStarted($@"USB\VID_303A&PID_1001&MI_00\{child}")) continue;
                     using var device = serial.OpenSubKey(child);
                     if (!container.Equals(device?.GetValue("ContainerID") as string, StringComparison.OrdinalIgnoreCase)) continue;
                     using var config = device?.OpenSubKey("Device Parameters");
@@ -53,7 +54,7 @@ internal sealed record UsbPort(string Name, string? Mac, string? Bridge)
         var candidates = Connected().ToArray();
         if (BoardBinding.Load() is { } binding && binding.Match(candidates) is { } port) return port;
         if (candidates.Length == 1) return candidates[0];
-        throw new IOException("Для теста подключите только одну плату P4 с прошивкой P4 Display.");
+        throw new IOException("Connect a single P4 board running P4 Display firmware for this test.");
     }
 }
 
@@ -83,7 +84,7 @@ internal sealed record BoardBinding(string Mac, string? Bridge)
 
     internal void Save()
     {
-        if (!Wire.IsMac(Mac)) throw new InvalidDataException("Плата не сообщила идентификатор.");
+        if (!Wire.IsMac(Mac)) throw new InvalidDataException("The board did not report a valid ID.");
         var temp = Path.Combine(Files.Folder, Path.GetRandomFileName());
         File.WriteAllText(temp, JsonSerializer.Serialize(this));
         File.Move(temp, FilePath, true);

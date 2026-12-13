@@ -26,7 +26,7 @@ internal static class Wire
 
     internal static byte[] Packet(uint seq, uint type, Rectangle r, ReadOnlySpan<byte> payload)
     {
-        if (payload.Length > 2 * Width * Height) throw new InvalidDataException("Слишком большой кадр");
+        if (payload.Length > 2 * Width * Height) throw new InvalidDataException("Frame exceeds the maximum size.");
         var data = new byte[28 + payload.Length];
         "P4D1"u8.CopyTo(data);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(4), seq);

@@ -1,95 +1,110 @@
-# Как устроен P4 Display
+# How P4 Display works
 
-[Обзор](../README.md) · [Протокол](#protocol) · [Память](#flash) · [Измерения](#measurements) · [Сборка](#build)
+[Overview](../README.md) · [Automatic disconnect](#disconnect) · [Wire protocol](#protocol) · [Flash layout](#flash) · [Measurements](#measurements) · [Build](#build)
 
-## Путь кадра и касания
+## Frame and touch paths
 
 ```mermaid
 flowchart LR
     subgraph PC["Windows 11 x64"]
-        A["Экран MttVDD<br/>1024 × 600"] --> B["Захват GDI<br/>и RGB565"]
-        B --> C["Сжатие<br/>и проверка CRC"]
-        H["Ввод Windows"] --> A
+        A["MttVDD output<br/>1024 × 600"] --> B["GDI capture<br/>RGB565 conversion"]
+        B --> C["Compression<br/>and CRC"]
+        H["Windows touch input"] --> A
+        S["P4 Display Monitor"] -->|"Enable or disable"| A
     end
     subgraph Board["Waveshare 7B"]
-        D["Сборка кадра<br/>в PSRAM"] --> E["EK79007<br/>MIPI-DSI"]
-        I["GT911"] --> J["Задача I²C"]
+        D["Frame assembly<br/>in PSRAM"] --> E["EK79007<br/>MIPI-DSI"]
+        I["GT911"] --> J["I²C polling"]
     end
     C -->|"USB-C"| D
     D -->|"ACK"| C
-    J -->|"Координаты по USB-C"| H
+    J -->|"Touch coordinates over USB-C"| H
 ```
 
-[Виртуальный драйвер](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/indirect-display-driver-model-overview) добавляет в Windows один монитор. Хост захватывает область только этого монитора и посылает кадры по последовательному каналу. Второй поток принимает касания и подтверждения от платы. Программа не транслирует звук и не использует Wi-Fi.
+An [indirect display driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/indirect-display-driver-model-overview) adds a monitor to Windows. The host captures only this monitor's desktop area and sends frames over the USB serial link. A second thread handles touch events and acknowledgments. The link carries no audio and needs no network connection.
 
-### Аппаратная часть
+## Hardware
 
-| Узел | Параметры 7B Rev1.1 |
+| Component | 7B Rev1.1 configuration |
 | --- | --- |
-| ESP32-P4 | Сборка для v1.0–v1.99, проверено на v1.3. Флеш-память 32 МиБ и PSRAM 32 МиБ при 200 МГц |
-| EK79007 | 1024 × 600, RGB565, две линии MIPI-DSI по 1 Гбит/с, частота пикселей 52 МГц |
-| Управление LCD | Инвертированная ШИМ подсветки на GPIO32, сброс на GPIO33, LDO3 для D-PHY 2,5 В |
-| GT911 | I²C, SDA GPIO7 и SCL GPIO8, адрес `0x5D` или `0x14`, разворот обеих осей по BSP 7B |
-| H1 · USB TO UART | USB-C, мост CH343P, UART0 TX37 / RX38. Во время работы 4 Мбод, 8N1. Для прошивки 1,5 Мбод |
-| H2 · USB | USB-C на GPIO24/25, встроенный USB Serial/JTAG Full Speed. Основной канал изображения и касаний |
-| J1 · USB-A | Высокоскоростные линии USB-OTG. Эта версия их не использует |
+| ESP32-P4 | Built for v1.0–v1.99, tested on v1.3 silicon. 32 MiB flash and 32 MiB PSRAM at 200 MHz |
+| EK79007 | 1024 × 600 RGB565, two MIPI-DSI lanes at 1 Gbit/s each, 52 MHz pixel clock |
+| Panel control | Inverted backlight PWM on GPIO32, reset on GPIO33, LDO3 at 2.5 V for D-PHY |
+| GT911 | I²C SDA on GPIO7, SCL on GPIO8. Address `0x5D` or `0x14`. Both axes reversed per the 7B BSP |
+| H1 · USB TO UART | USB-C, CH343P bridge, UART0 TX37 / RX38. 4 Mbaud 8N1 for display mode and 1.5 Mbaud for flashing |
+| H2 · USB | USB-C on GPIO24/25. Integrated USB Serial/JTAG Full Speed. Preferred display and touch port |
+| J1 · USB-A | High Speed USB-OTG lines. Unused by this firmware |
 
-На H2 работает [встроенный USB Serial/JTAG](https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32p4/api-guides/usb-serial-jtag-console.html). Подключение H2 к более скоростному порту ПК не переключит контроллер в High Speed. Параметр скорости виртуального COM для H2 не задаёт битовую скорость шины.
+H2 uses the [integrated USB Serial/JTAG controller](https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32p4/api-guides/usb-serial-jtag-console.html). A faster host port cannot switch that controller to High Speed. The virtual COM baud setting on H2 does not determine the USB bus speed.
 
-См. [документацию Waveshare](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-7B), [схему платы](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-7B/ESP32-P4-WIFI6-Touch-LCD-7B.pdf) и [BSP 7B](https://github.com/waveshareteam/Waveshare-ESP32-components/tree/d7567970be6d6a94077727eb69d580d63a898eab/bsp/esp32_p4_wifi6_touch_lcd_7b).
+See the [Waveshare board guide](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-7B), [schematic](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-7B/ESP32-P4-WIFI6-Touch-LCD-7B.pdf) and [7B board support package](https://github.com/waveshareteam/Waveshare-ESP32-components/tree/d7567970be6d6a94077727eb69d580d63a898eab/bsp/esp32_p4_wifi6_touch_lcd_7b).
 
-## Карта проекта
+## Source map
 
-| Где искать | Ответственность |
+| Files | Responsibilities |
 | --- | --- |
-| [Program](../windows/Program.cs), [Setup](../windows/Setup.cs), [Tray](../windows/Tray.cs) | Точки входа, выбор платы, установка, сеанс пользователя, UAC, меню |
-| [Driver](../windows/Driver.cs), [Displays](../windows/Displays.cs) | Проверка дистрибутива MttVDD, собственный экземпляр PnP, размещение и отключение монитора |
-| [UsbPort](../windows/UsbPort.cs), [Link](../windows/Link.cs), [Wire](../windows/Wire.cs) | Поиск и привязка платы, чтение COM, обмен пакетами, CRC и подтверждения |
-| [DesktopCapture](../windows/DesktopCapture.cs), [FrameCodec](../windows/FrameCodec.cs), [Video](../windows/Video.cs) | Захват рабочего стола, преобразование пикселей, выбор типа кадра и отправка |
-| [Touch](../windows/Touch.cs) | Проверка контактов, координаты виртуального рабочего стола и фазы касаний |
-| [main.c](../firmware/main/main.c), [display.c](../firmware/main/display.c), [touch.c](../firmware/main/touch.c) | Транспорт на плате, реконструкция изображения и управление LCD, чтение GT911 |
-| [flash.py](../firmware/flash.py), [test_flash.py](../tests/test_flash.py) | Проверка устройства, план записи, резервная копия, откат и автономные тесты |
+| [Program](../windows/Program.cs), [Setup](../windows/Setup.cs), [Tray](../windows/Tray.cs) | Entry points, pairing UI, installation, user session, UAC and tray controls |
+| [Driver](../windows/Driver.cs), [Displays](../windows/Displays.cs) | MttVDD package checks, owned Plug and Play instance, monitor placement and desktop layout |
+| [DisplayPresence](../windows/DisplayPresence.cs), [AdapterService](../windows/AdapterService.cs), [DeviceNodes](../windows/DeviceNodes.cs) | USB session lifetime, service management and adapter state |
+| [UsbPort](../windows/UsbPort.cs), [Link](../windows/Link.cs), [Wire](../windows/Wire.cs) | Discovery, pairing, serial transport, packets, CRC and acknowledgments |
+| [DesktopCapture](../windows/DesktopCapture.cs), [FrameCodec](../windows/FrameCodec.cs), [Video](../windows/Video.cs) | Desktop capture, pixel conversion, frame selection and transmission |
+| [Touch](../windows/Touch.cs) | Contact validation, desktop coordinates, press, move, release and cancellation |
+| [main.c](../firmware/main/main.c), [display.c](../firmware/main/display.c), [touch.c](../firmware/main/touch.c) | Board transport, frame reconstruction, LCD control and GT911 polling |
+| [flash.py](../firmware/flash.py), [test_flash.py](../tests/test_flash.py) | Device checks, write planning, backup, rollback and offline tests |
 
-### Привязка, драйвер и ввод
+<a id="disconnect"></a>
 
-1. Установщик перечисляет присутствующие USB Serial/JTAG (`303A:1001`) и CH343 (`1A86:55D3`). Открывает только выбранный COM. До первого запроса программа ожидает корректное объявление прошивки с разрешением 1024 × 600. Для H2 дополнительно сравнивает идентификатор чипа с данными USB.
-2. Установщик проверяет поддержку протокола V3. При успешной установке в `%LOCALAPPDATA%\P4Display7B\board.json` сохраняется идентификатор платы. Если пользователь явно выбрал H1, сохраняется также серийный номер моста. Приоритет при последующих запусках имеет H2. Подмена номера COM сама по себе не переключает программу на другую плату.
-3. [Virtual Display Driver 26.12.3](https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/tag/26.12.3) устанавливается через SetupAPI и NewDev. Драйверу задаётся один режим 1024 × 600 при 60 Гц. Эта частота относится к виртуальному монитору. Проверка принадлежности дисплея использует сохранённый экземпляр PnP. При наличии чужой установки MttVDD установка останавливается.
-4. Хост проверяет имя и границы дисплея, отсутствие перекрытия и флаг главного экрана. На конфигурации с двумя мониторами для повторного включения расширения предусмотрен [SetDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig). Координаты экрана сохраняются локально в `position.txt`.
-5. [InjectTouchInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injecttouchinput) получает точки относительно начала P4 на общем рабочем столе. Проверяются идентификаторы пальцев, границы 0…1023 и 0…599 и актуальность монитора. Отрицательные координаты рабочего стола поддерживаются. При смене конфигурации привязка ввода сбрасывается. Пропавшие контакты отменяются по тайм-ауту.
-6. Для управления окнами администратора команда в трее запрашивает UAC и перезапускает программу на текущий сеанс. При отказе прежний процесс остаётся активным. Автозапуск с повышенными правами не создаётся.
+## Automatic disconnect in 1.2.1
 
-Подключайте только доверенную плату. CRC обнаруживает ошибки передачи, идентификатор помогает выбрать устройство. Криптографической аутентификации или шифрования у локального протокола нет.
+The bundled [Virtual Display Driver 26.12.3](https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/tag/26.12.3) [substitutes one monitor for a configured count of zero](https://github.com/VirtualDrivers/Virtual-Display-Driver/blob/26.12.3/Virtual%20Display%20Driver%20%28HDR%29/MttVDD/Driver.cpp#L2724-L2730). Removing the desktop area alone can leave a virtual output in Windows Display settings. Version 1.2.1 also toggles the adapter that Setup registered for P4.
+
+1. Setup uses SetupAPI and NewDev to install a single 1024 × 600 mode at 60 Hz. This refresh rate belongs to the virtual display. Setup records the adapter instance in `HKLM\SOFTWARE\P4Display7B`. It refuses to modify an unrelated MttVDD installation.
+2. Setup registers **P4 Display Monitor** (`P4Display7BMonitor`) as an automatic Windows service under LocalSystem. Its executable runs from `%ProgramFiles%\P4Display7B-Driver`. The tray app runs separately in the interactive user's session.
+3. After the paired board completes the V3 handshake, the tray app signals a system-wide Windows event. Its name is derived from the transport identity and current COM port. The service has permission to wait on this event. It does not accept a path, device ID or command from the tray app.
+4. Every 500 ms during normal operation the service checks for a started USB device with a matching live session. It reads the stored instance and validates its MttVDD hardware ID. It calls [CM_Enable_DevNode](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_enable_devnode) only when that adapter is disabled and the session is present.
+5. On unplug, the physical device disappears even if the app still holds a serial handle. On exit or link failure the event is released. A 1.5-second grace period covers a tray restart for UAC while the same USB device is still present. Physical removal skips this grace period. When the session ends, the service uses Windows Configuration Manager to [disable the owned adapter](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_disable_devnode) with persistence across restarts. Windows removes the virtual output while retaining the driver. The service reads the actual state on the next poll and retries failed transitions.
+6. On reconnect the tray app keeps the firmware alive while Windows enumerates the adapter. The app attempts to restore the previous position if it still fits next to another screen. A two-screen setup can use [SetDisplayConfig](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdisplayconfig) to recover the extended topology.
+
+The polling interval is separate from the time Windows needs to apply a display change. A disabled device in Device Manager is expected while disconnected. Removing P4 Display through Installed apps also removes the monitor service. The service handles adapter state only. It never captures the desktop or injects touch.
+
+## Pairing and input
+
+- Setup lists active USB Serial/JTAG (`303A:1001`) and CH343 (`1A86:55D3`) interfaces. It opens only the selected port and waits for a valid 1024 × 600 firmware announcement before sending its first request. For H2 the USB container identity must match the chip ID.
+- The paired ID is stored in `%LOCALAPPDATA%\P4Display7B\board.json`. Selecting H1 explicitly also stores the bridge serial. H2 takes priority on subsequent connections. Reusing the same COM number does not grant another board access.
+- The host validates the monitor's Plug and Play parent, name, bounds, primary flag and isolation. [InjectTouchInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injecttouchinput) receives panel coordinates offset by the P4 desktop origin. The host checks contact IDs and ranges 0–1023 and 0–599. Negative desktop origins are supported. Layout changes cancel the input target and stale contacts time out.
+- The tray menu can request UAC elevation for the current session. Canceling the prompt preserves the original process. Sign-in startup remains unelevated.
+
+Connect only a trusted board. CRC detects transmission errors and the device ID supports pairing. The local protocol provides no cryptographic authentication or encryption.
 
 <a id="protocol"></a>
 
-## Протокол P4D1
+## P4D1 wire protocol
 
-### ПК → плата
+### Host to board
 
-Заголовок длиной 28 байт. Все целые числа записываются младшим байтом вперёд. После заголовка следует ровно указанное количество байт данных.
+A 28-byte header precedes the payload. All integer fields are little-endian.
 
-| Смещение | Размер в байтах | Поле |
+| Offset | Bytes | Field |
 | ---: | ---: | --- |
 | 0 | 4 | ASCII `P4D1` |
-| 4 | 4 | Последовательный номер. Ноль зарезервирован |
-| 8 | 8 | Четыре `uint16` в порядке `x, y, width, height` |
-| 16 | 4 | Длина полезной нагрузки, максимум 1 228 800 байт |
-| 20 | 4 | Тип сообщения |
-| 24 | 4 | CRC32 первых 24 байт заголовка и полезной нагрузки |
+| 4 | 4 | Sequence number. Zero is reserved |
+| 8 | 8 | Four `uint16` values in the order `x, y, width, height` |
+| 16 | 4 | Payload length, up to 1,228,800 bytes |
+| 20 | 4 | Message type |
+| 24 | 4 | CRC32 over the first 24 header bytes followed by the payload |
 
-| Тип | Смысл |
+| Type | Meaning |
 | ---: | --- |
-| 0 | Проверка связи. `x=3` запрашивает признак V3. `x=4` проверяет CRC32 видимого буфера, младшие и старшие 16 бит передаются в полях ширины и высоты |
-| 3 | Отключение сеанса и переход к экрану ожидания |
-| 5 / 6 | Полный опорный кадр RGB565 в zlib / без сжатия |
-| 7 | Описание нового полного кадра относительно двух буферов, сжатое zlib |
+| 0 | Ping. `x=3` requests the V3 capability. `x=4` checks the visible buffer CRC32 with its low and high halves in the width and height fields |
+| 3 | End the session and show the idle screen |
+| 5 / 6 | Full RGB565 keyframe with zlib compression / raw pixels |
+| 7 | A zlib-compressed description of a complete frame relative to the two buffers |
 
-Команды 1 и 2 сохранены в прошивке для совместимости со старой диагностикой. В обычной трансляции используются типы 5–7. При повреждении опорного состояния плата возвращает ошибку 11. Хост повторяет изображение как опорный кадр.
+The firmware retains types 1 and 2 for older diagnostics. Desktop streaming uses types 5–7. If the board cannot reconstruct a frame it returns error 11 and the host sends a new keyframe.
 
-### Плата → ПК
+### Board to host
 
-ASCII-строка заканчивается пробелом, восемью шестнадцатеричными цифрами CRC32 и переводом строки LF. CRC включает всё до последнего пробела, сам пробел исключён.
+Each ASCII line ends with a space, eight hexadecimal CRC32 digits and LF. The CRC covers the text preceding the final space.
 
 ```text
 P4D1 R <id> 1024 600 <touch> <crc>
@@ -97,66 +112,68 @@ P4D1 A <seq> <status> <touch> <id> [V3] <crc>
 P4D1 T <count> [<finger> <x> <y>]... <crc>
 ```
 
-**R** объявляет готовность каждые 500 мс в режиме ожидания. **A** подтверждает номер сообщения, статус 0 означает успех. **T** содержит до пяти контактов. Поле `touch` содержит десятичный адрес GT911 (93 или 20) либо 0, если сенсор недоступен. При отсутствии команд около трёх секунд плата возвращается в ожидание.
+**R** announces readiness every 500 ms while idle. **A** acknowledges a sequence number, with status 0 indicating success. **T** contains up to five contacts. The `touch` field is the decimal GT911 address (93 or 20) or 0 when touch is unavailable. The board returns to idle after about three seconds without commands.
 
-### Почему кадр появляется целиком
+### How complete frames reach the panel
 
-Видеопоток захватывает DIB через GDI, добавляет курсор в пределах P4 и преобразует пиксели в RGB565. Полная несжатая картинка занимает 1 228 800 байт. Повторять её 30 раз в секунду означало бы передавать 36,864 МБ/с без накладных расходов. Поэтому одинаковые кадры пропускаются, а изменения кодируются относительно подтверждённых буферов.
+The host captures a 32-bit DIB with GDI, draws the cursor if it lies on P4 and converts pixels to RGB565. A raw frame takes 1,228,800 bytes. Sending 30 raw frames each second would require 36.864 MB/s before overhead. The encoder skips identical frames and encodes changes against the last two acknowledged buffers.
 
-- В начале распакованных данных типа 7 находится `uint32` с номером опорного кадра. Затем идут 600 команд, по одной на строку.
-- Тег `uint16 = 0` сохраняет строку в скрытом буфере, когда он пригоден для сравнения. Теги 1…600 копируют строку с индексом `тег − 1` из видимого буфера. Хеш ускоряет поиск, после чего хост сравнивает пиксели.
-- Тег `0xFFFF` задаёт маску из 64 бит. Каждый установленный бит соответствует группе из 16 пикселей. За маской идут новые значения RGB565 для этих групп в порядке возрастания индекса.
-- Плата проверяет данные и собирает изображение в скрытом буфере. Контроллер LCD переключается через `esp_lcd_panel_draw_bitmap`. Подтверждение отправляется после сигнала `on_frame_buf_complete`. При ошибке распаковки видимым остаётся предыдущий кадр.
-- Одновременно отправляется один кадр. Пока плата его принимает, ПК может подготовить один следующий снимок. Снимки старше 27 мс отбрасываются. Сжатые данные используются непосредственно из буфера кодировщика до сборки пакета.
-- Опрос GT911 выполняется отдельной задачей с паузой 5 мс между циклами. Поток чтения на ПК обрабатывает касания независимо от подтверждения видео. Пауза опроса не равна полной задержке отклика.
+- An uncompressed type 7 payload begins with a `uint32` reference frame number and contains 600 row commands.
+- A `uint16` tag of 0 keeps the existing hidden row when valid. Tags 1–600 copy visible row `tag − 1`. A hash identifies candidate rows and a pixel comparison confirms the match.
+- Tag `0xFFFF` introduces a 64-bit mask. Each set bit selects a group of 16 pixels. New RGB565 values follow in ascending group order.
+- The board validates and reconstructs the picture in the hidden buffer. The LCD switches through `esp_lcd_panel_draw_bitmap` and the acknowledgment follows `on_frame_buf_complete`. A decoding error leaves the previous frame visible.
+- One frame can be in flight while the PC captures the next image. The host discards prefetched images older than 27 ms. The packet builder reads compressed bytes directly from the encoder buffer.
+- A separate task polls GT911 with a 5 ms pause between iterations. A dedicated PC reader thread handles touch without waiting for video acknowledgment. The polling interval alone does not measure end-to-end latency.
 
 <a id="flash"></a>
 
-## Разметка флеш-памяти
+## Flash layout
 
-[Таблица разделов](../firmware/partitions.csv) сохраняет области распознанной заводской разметки. Для чистой памяти дополнительно нужен загрузчик из комплекта. Для платы с заводской программой остаётся исходный загрузчик.
+The [partition table](../firmware/partitions.csv) preserves the recognized factory layout. A blank chip also needs the supplied bootloader. A board with a recognized factory installation keeps its existing bootloader.
 
-| Адрес | Размер области | Содержимое |
+| Address | Region size | Contents |
 | --- | ---: | --- |
-| `0x002000` | 24 КиБ | Загрузчик ESP-IDF до начала таблицы |
-| `0x008000` | 4 КиБ | Сектор таблицы разделов |
-| `0x009000` | 24 КиБ | NVS |
-| `0x00F000` | 4 КиБ | Инициализация PHY |
-| `0x010000` | 8 МиБ | Прежнее приложение |
-| `0x810000` | 7 МиБ | SPIFFS |
-| `0xF10000` | 1 МиБ | Приложение `p4screen` |
+| `0x002000` | 24 KiB | ESP-IDF bootloader area |
+| `0x008000` | 4 KiB | Partition table sector |
+| `0x009000` | 24 KiB | NVS |
+| `0x00F000` | 4 KiB | PHY initialization |
+| `0x010000` | 8 MiB | Original application |
+| `0x810000` | 7 MiB | SPIFFS |
+| `0xF10000` | 1 MiB | `p4screen` application |
 
-Сначала записывается и проверяется приложение, затем при необходимости загрузчик и последней таблица. При обновлении существующего приложения используется тот же участок. Питание во время записи должно быть стабильным. `FACTORY_LAYOUT` — SHA-256 одного сектора заводской таблицы. Хеш нужен для распознавания совместимой разметки. Прошивальщик не меняет eFuse и прошивку ESP32-C6.
+The installer writes and verifies the application first, then the bootloader if needed, and finally the partition table. Updates reuse the active slot. Keep power stable throughout the write. `FACTORY_LAYOUT` is the SHA-256 of one factory partition table sector. The installer leaves eFuses and ESP32-C6 firmware untouched.
 
 <a id="measurements"></a>
 
-## Что измерялось
+## Performance measurements
 
-На прототипе 1.1.x с реальным ESP32-P4 v1.3 по H2 выполнен тест `--render-test`. После захвата рабочего стола тест рисует известную сцену, затем проходит обычный путь кодирования, передачи и вывода. Ввод в этом тесте отключён. Время считается от начала захвата до получения подтверждения от платы. Предварительный захват может пересекаться с отправкой предыдущей картинки.
+The 1.1.x prototype ran `--render-test` on physical ESP32-P4 v1.3 silicon over H2. After desktop capture, the benchmark draws a known scene and uses the normal encoding, transmission and scanout path. Touch is disabled during this test. Timings run from capture start to acknowledgment. Prefetching can overlap the preceding frame's transmission.
 
-| Сцена | Кадры и время | Кадр/с | Среднее время | 95-й процентиль |
+| Scene | Samples | FPS | Mean | 95th percentile |
 | --- | ---: | ---: | ---: | ---: |
-| Небольшой движущийся элемент | 170 за 3,8 с | 44,7 | 24,1 мс | 33,2 мс |
-| График по всей площади | 99 за 4,8 с | 20,6 | 62,3 мс | 70,4 мс |
-| Прокрутка текста | 215 за 5,0 с | 43,0 | 29,6 мс | 38,9 мс |
+| Small moving element | 170 in 3.8 s | 44.7 | 24.1 ms | 33.2 ms |
+| Full-screen chart | 99 in 4.8 s | 20.6 | 62.3 ms | 70.4 ms |
+| Vertical text scrolling | 215 in 5.0 s | 43.0 | 29.6 ms | 38.9 ms |
 
-На H1 и H2 отдельно сверялась CRC32 33 видимых кадров, включая углы и нижнюю строку. Неполное описание кадра было отклонено без изменения картинки. Проверялись нажатия на две кнопки и переключение разделов «Диспетчера задач» при равных правах приложений. Оптическая задержка от пальца до подсветки не измерялась. Эти результаты относятся к прототипу. Для публичной сборки 1.2.0 выполнены автономные проверки.
+Separate tests on H1 and H2 checked the visible CRC32 of 33 frames, including the corners and bottom row. An incomplete frame was rejected without changing the visible image. Hardware checks included two touch targets and switching tabs in Task Manager at matching privilege levels. Finger-to-photon latency was not measured.
+
+The 1.2.1 release checks cover compilation, offline firmware tests, the Windows diagnostic suite and simulated USB session transitions. The physical unplug and reconnect procedure below remains a separate hardware check.
 
 <a id="build"></a>
 
-## Сборка из исходников
+## Build from source
 
-Подготовьте Windows 11 x64, PowerShell 7.2+, [SDK .NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), Python 3.12 и [ESP-IDF 5.5.5 для esp32p4](https://github.com/espressif/esp-idf/releases/tag/v5.5.5) с установленными инструментами. Для первой загрузки зависимостей нужен интернет. Выполняйте команды из корня репозитория в PowerShell 7. Укажите свой путь к ESP-IDF. Путь к `$env:TEMP` должен быть без пробелов.
+Use Windows 11 x64, PowerShell 7.2+, the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), Python 3.12 and [ESP-IDF 5.5.5 for esp32p4](https://github.com/espressif/esp-idf/releases/tag/v5.5.5) with its tools installed. The initial dependency restore requires internet access. Run from the repository root in PowerShell 7. Adjust the ESP-IDF path for your machine. The path in `$env:TEMP` must contain no spaces.
 
 ```powershell
 $env:IDF_PATH = 'C:\Espressif\frameworks\esp-idf-v5.5.5'
 .\Build-Release.ps1
 ```
 
-Сценарий запускает тесты Python, проверяет архив драйвера и подписи, собирает Windows-приложение, выполняет встроенную диагностику и собирает прошивку в новом временном каталоге. Версии приложения и прошивки должны совпасть. В `dist\release` появятся EXE, ZIP и `SHA256SUMS.txt`. Во время сборки драйвер не устанавливается, запись на плату не выполняется.
+The build runs Python tests, verifies the driver archive and signatures, publishes the app and service, runs Windows diagnostics and builds the firmware in a fresh temporary directory. Windows and firmware versions must match. Find the EXE, ZIP and `SHA256SUMS.txt` under `dist\release`. Building the project leaves the installed driver, service and board untouched.
 
 <details>
-<summary>Отдельные проверки и сборка компонентов</summary>
+<summary>Build and check individual components</summary>
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -166,14 +183,20 @@ dotnet format .\windows\P4Display.csproj whitespace --no-restore --verify-no-cha
 .\Build-Firmware.ps1 -IdfPath $env:IDF_PATH
 ```
 
-[Диагностика Windows](../windows/Diagnostics.cs) проверяет настройки драйвера, запуск формы, сопоставление USB, CRC, границы экрана, фазы касаний, опорный кадр и 32 изменения. Результат в `tmp\check-pc.log`. Скрипт прошивки по отдельности выдаёт три файла в `dist\release\firmware`. Для получения комплекта с программой установки используйте `Build-Release.ps1`.
+[Windows diagnostics](../windows/Diagnostics.cs) check the driver settings, setup form, USB pairing, CRC, screen bounds, touch states, one keyframe and 32 deltas. They also exercise session events for startup, USB removal, a reused port, process exit and reconnect, and check the adapter decisions without modifying PnP state. Read `tmp\check-pc.log` for the results.
+
+The standalone firmware script produces three binaries in `dist\release\firmware`. Run `Build-Release.ps1` for the distributable package with the installer.
 
 </details>
 
 <details>
-<summary>Дополнительные проверки на физической плате</summary>
+<summary>Hardware acceptance checks</summary>
 
-Закройте программу через трей и освободите COM. Подключите одну прошитую плату. Ключ `-TestPanel` передаёт тестовые картинки и сверяет CRC32 видимого буфера. Для следующих двух проверок требуется установленный драйвер.
+1. Install the release with the board attached. Check that the **P4 Display Monitor** service runs and P4 appears as a single extended screen.
+2. Unplug the cable while moving a window on P4. Check that Windows removes the P4 screen and leaves the primary monitor active. Repeat with a static image.
+3. Reconnect H2. Confirm that the paired P4 returns and touch remains confined to it. Exit the tray app and check that the output disappears even with USB attached.
+4. Sign in with P4 unplugged. Check that Windows has no extra P4 desktop. Start the tray app if necessary and reconnect the board.
+5. For frame and touch tests, exit the tray app, free the serial port and connect a single flashed board. The last two tests require the installed driver and service.
 
 ```powershell
 .\Build-Windows.ps1 -TestPanel
@@ -181,8 +204,8 @@ Start-Process -FilePath '.\dist\P4Display-Setup.exe' -WindowStyle Hidden -Argume
 Start-Process -FilePath '.\dist\P4Display-Setup.exe' -ArgumentList '--touch-test','tmp\touch.log' -Wait
 ```
 
-Тест скорости занимает около 18 секунд. Во время проверки сенсора нажмите кнопки 1 и 2 в нижней части панели. Посмотрите журнал каждого теста, затем запустите P4 Display через «Пуск». Не публикуйте дампы, файлы привязки и необработанные логи.
+The panel test checks visible framebuffer CRCs. The rendering test takes about 18 seconds. For the input test, tap buttons 1 and 2 along the bottom of the screen. Check each test log, then launch P4 Display from Start. Keep backups, pairing files and raw logs private.
 
 </details>
 
-[Инструкция по установке](../README.md#windows) · [Прошивка и восстановление](FLASH.md) · [Сторонние лицензии](../THIRD_PARTY.md)
+[Windows setup](../README.md#windows) · [Flash and restore](FLASH.md) · [Third-party notices](../THIRD_PARTY.md)

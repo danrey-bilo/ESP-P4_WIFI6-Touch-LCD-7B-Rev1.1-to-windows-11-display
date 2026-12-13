@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="424" viewBox="0 0 1280 424" role="img" aria-labelledby="title description">
   <title id="title">P4 Display · Waveshare 7B Rev1.1</title>
-  <desc id="description">Семидюймовый сенсорный монитор Windows 11 с графиком нагрузки и кабелем USB-C.</desc>
+  <desc id="description">A seven-inch Windows 11 touchscreen showing a CPU graph, connected by USB-C.</desc>
   <defs>
     <linearGradient id="base" x2="1" y2=".6">
       <stop stop-color="#081220"/><stop offset="1" stop-color="#102739"/>
@@ -49,7 +49,7 @@
     </g>
     <text x="140" y="97" fill="#74f1dc" font-size="17" font-weight="600" letter-spacing="3">WAVESHARE 7B  /  REV 1.1</text>
     <text x="62" y="205" font-size="93" fill="#f3f8ff" font-weight="700" letter-spacing="-4">P4 Display</text>
-    <text x="68" y="258" font-size="27" fill="#c6d8e6">Сенсорный экран для Windows 11</text>
+    <text x="68" y="258" font-size="27" fill="#c6d8e6">USB-C touchscreen for Windows 11</text>
     <path d="M70 300H478" stroke="#496172"/>
     <g fill="#e1f4fc" font-size="21" font-weight="600">
       <text x="68" y="347">1024 × 600</text>

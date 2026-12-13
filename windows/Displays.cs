@@ -50,7 +50,6 @@ internal static class Displays
     [DllImport("user32.dll")] static extern int SetDisplayConfig(uint paths, nint pathArray, uint modes, nint modeArray, uint flags);
     [DllImport("user32.dll")] static extern nint MonitorFromPoint(Point p, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(nint monitor, ref Info info);
-    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, uint flags);
     [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint parent, uint child, uint flags);
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] static extern int CM_Get_Device_IDW(uint node, StringBuilder name, int len, uint flags);
 
@@ -72,7 +71,7 @@ internal static class Displays
         if (fields.Length != 4 || !fields[0].EndsWith("DISPLAY", StringComparison.OrdinalIgnoreCase)) return null;
         var id = $@"DISPLAY\{fields[1]}\{fields[2]}";
         var value = new StringBuilder(240);
-        if (CM_Locate_DevNodeW(out uint child, id, 0) != 0 ||
+        if (DeviceNodes.CM_Locate_DevNodeW(out uint child, id, 0) != 0 ||
             CM_Get_Parent(out uint parent, child, 0) != 0 ||
             CM_Get_Device_IDW(parent, value, value.Capacity, 0) != 0) return null;
         return value.ToString();
@@ -92,7 +91,7 @@ internal static class Displays
             return parent.Equals(instance, StringComparison.OrdinalIgnoreCase);
         // Detached IDDs sometimes no longer expose a monitor interface.
         return adapter.Id.Equals(instance, StringComparison.OrdinalIgnoreCase) ||
-            (adapter.Title.Equals("Virtual Display Driver", StringComparison.OrdinalIgnoreCase) &&
+            ((adapter.Flags & Attached) == 0 && adapter.Title.Equals("Virtual Display Driver", StringComparison.OrdinalIgnoreCase) &&
              Driver.IsHardwareId(adapter.Id));
     }
 
@@ -161,6 +160,9 @@ internal static class Displays
         catch (Exception ex) { Files.Log(ex.Message); }
     }
 
+    internal static bool Available() => Driver.OwnedInstance() is { } id &&
+        DeviceNodes.IsStarted(id) && Find() != null;
+
     internal static Target? Current()
     {
         if (Find() is not { } own || (own.Flags & (Attached | Primary)) != Attached ||
@@ -177,9 +179,9 @@ internal static class Displays
     {
         if (Current() is { } active) return active;
         if (Find() is not { } own || (own.Flags & Primary) != 0)
-            throw new InvalidOperationException("Нет отдельного дисплея P4. Проверьте драйвер и режим «Расширить».");
+            throw new InvalidOperationException("No separate P4 display found. Check the driver and select Extend.");
         var others = Devices().Where(d => d.Name != own.Name && (d.Flags & Attached) != 0).ToArray();
-        if (!others.Any(d => (d.Flags & Primary) != 0)) throw new InvalidOperationException("Нет основного монитора");
+        if (!others.Any(d => (d.Flags & Primary) != 0)) throw new InvalidOperationException("No primary display found.");
         // A detached indirect adapter can reject ChangeDisplaySettingsEx with DISP_CHANGE_FAILED.
         // Ask Windows to restore its saved extended topology only on a two-screen system.
         var connected = Devices().SelectMany(d => Devices(d.Name)).ToArray();
@@ -197,7 +199,7 @@ internal static class Displays
                     Thread.Sleep(60);
                 }
             }
-            Files.Log($"Повторное включение P4 через SetDisplayConfig. Код {result}");
+            Files.Log($"Retried P4 activation with SetDisplayConfig (code {result}).");
         }
         Mode mode = default;
         for (int i = 0; GetMode(own.Name, i) is { } candidate; i++)
@@ -208,24 +210,24 @@ internal static class Displays
                 break;
             }
         }
-        if (mode.Size == 0) throw new InvalidOperationException("Драйвер не предлагает режим 1024×600");
+        if (mode.Size == 0) throw new InvalidOperationException("The driver does not offer a 1024 × 600 mode.");
         var available = others.Select(d => GetMode(d.Name, -1)?.Bounds ??
-            throw new InvalidOperationException("Обновляется конфигурация дисплеев")).ToArray();
+            throw new InvalidOperationException("Windows is updating the display configuration.")).ToArray();
         var position = Placement(available, LoadPosition());
         mode.Fields = Position | Width | Height;
         mode.X = position.X;
         mode.Y = position.Y;
         if (Find() is not { } latest || latest.Name != own.Name || (latest.Flags & Primary) != 0)
-            throw new InvalidOperationException("Изменился состав дисплеев");
+            throw new InvalidOperationException("The set of connected displays changed.");
         var rc = ChangeDisplaySettingsEx(own.Name, ref mode, 0, Save, 0);
-        if (rc != 0) throw new InvalidOperationException($"Windows не включила экран P4. Код {rc}");
+        if (rc != 0) throw new InvalidOperationException($"Windows could not enable P4 (code {rc}).");
         for (var i = 0; i < 30; i++)
         {
             cancel.ThrowIfCancellationRequested();
             if (Current() is { } target) return target;
             Thread.Sleep(100);
         }
-        throw new InvalidOperationException("Выберите «Расширить эти экраны» в параметрах дисплея.");
+        throw new InvalidOperationException("Select 'Extend these displays' in Display settings.");
     }
 
     internal static void Detach()
@@ -234,6 +236,6 @@ internal static class Displays
             !Devices().Any(d => d.Name != own.Name && (d.Flags & (Attached | Primary)) == (Attached | Primary))) return;
         var mode = new Mode { Size = 220, Fields = Position | Width | Height, W = 0, H = 0 };
         var rc = ChangeDisplaySettingsEx(own.Name, ref mode, 0, Save, 0);
-        if (rc != 0) Files.Log($"Не удалось отключить монитор P4 ({rc})");
+        if (rc != 0) Files.Log($"Could not disconnect the P4 display (code {rc}).");
     }
 }

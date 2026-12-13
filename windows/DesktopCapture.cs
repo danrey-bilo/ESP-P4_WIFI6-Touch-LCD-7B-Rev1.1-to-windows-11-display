@@ -43,7 +43,7 @@ internal sealed class DesktopCapture : IDisposable
             memory = CreateCompatibleDC(0);
             dib = CreateDIBSection(memory, ref info, 0, out var pixels, 0, 0);
             if (memory == 0 || dib == 0 || pixels == 0 || (original = SelectObject(memory, dib)) == 0)
-                throw new InvalidOperationException("Не удалось создать буфер экрана");
+                throw new InvalidOperationException("Could not allocate the screen buffer.");
             Image = new Bitmap(Wire.Width, Wire.Height, Wire.Width * 4, PixelFormat.Format32bppRgb, pixels);
         }
         catch { ReleaseBuffers(); throw; }

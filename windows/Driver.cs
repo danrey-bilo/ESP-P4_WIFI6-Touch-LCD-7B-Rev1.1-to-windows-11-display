@@ -19,7 +19,7 @@ internal static class Driver
     const string OwnerKey = @"SOFTWARE\P4Display7B";
     const string ConfigKey = @"SOFTWARE\MikeTheTech\VirtualDisplayDriver";
     const string EnumKey = @"SYSTEM\CurrentControlSet\Enum\";
-    static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "P4Display7B-Driver");
+    internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "P4Display7B-Driver");
     static readonly string[] Package = ["MttVDD.cat", "MttVDD.dll", "MttVDD.inf", "vdd_settings.xml", "LICENSE.txt"];
     static readonly Guid DisplayClass = new("4D36E968-E325-11CE-BFC1-08002BE10318");
 
@@ -78,7 +78,7 @@ internal static class Driver
     {
         var data = Files.Resource("driver.zip");
         if (Convert.ToHexString(SHA256.HashData(data)) != ZipHash)
-            throw new InvalidDataException("Проверка SHA-256 драйвера не пройдена");
+            throw new InvalidDataException("The driver archive failed SHA-256 verification.");
         using var zip = new ZipArchive(new MemoryStream(data));
         var result = new Dictionary<string, byte[]>();
         foreach (var file in Package)
@@ -108,21 +108,27 @@ internal static class Driver
     {
         using var user = WindowsIdentity.GetCurrent();
         if (!new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator))
-            throw new UnauthorizedAccessException("Для драйвера требуются права администратора");
+            throw new UnauthorizedAccessException("Driver changes require administrator privileges.");
     }
 
     internal static bool Install()
     {
         RequireAdmin();
-        if (OwnedInstance() != null) return false;
+        if (OwnedInstance() != null)
+        {
+            AdapterService.Install();
+            return false;
+        }
+        if (AdapterService.IsInstalled)
+            throw new InvalidOperationException("Remove the previous P4 Display installation before reinstalling.");
         using var root = Registry.LocalMachine.OpenSubKey(EnumKey + @"ROOT\DISPLAY");
         using var vdd = Registry.LocalMachine.OpenSubKey(ConfigKey);
         if ((root?.GetSubKeyNames() ?? []).Any(key => IsVdd(@"ROOT\DISPLAY\" + key)) ||
             vdd?.GetValue("VDDPATH") != null || Directory.Exists(Folder) || File.Exists(@"C:\VirtualDisplayDriver\vdd_settings.xml"))
-            throw new InvalidOperationException("Найден другой Virtual Display Driver или его настройки. Они оставлены без изменений.");
+            throw new InvalidOperationException("Another Virtual Display Driver installation or configuration was found. Its settings are unchanged.");
         var files = ReadPackage();
         var list = SetupDiCreateDeviceInfoList(in DisplayClass, 0);
-        Check(list != -1, "Создание списка устройств");
+        Check(list != -1, "Create device list");
         var info = new DevInfo { Size = Marshal.SizeOf<DevInfo>() };
         bool registered = false;
         try
@@ -130,25 +136,31 @@ internal static class Driver
             Directory.CreateDirectory(Folder);
             foreach (var pair in files) File.WriteAllBytes(Path.Combine(Folder, pair.Key), pair.Value);
             using (var config = Registry.LocalMachine.CreateSubKey(ConfigKey)) config.SetValue("VDDPATH", Folder);
-            Check(SetupDiCreateDeviceInfo(list, "Display", in DisplayClass, null, 0, 1, ref info), "Создание виртуального адаптера");
+            Check(SetupDiCreateDeviceInfo(list, "Display", in DisplayClass, null, 0, 1, ref info), "Create virtual display adapter");
             var ids = Encoding.Unicode.GetBytes(Hardware + "\0\0");
-            Check(SetupDiSetDeviceRegistryProperty(list, ref info, 1, ids, ids.Length), "Настройка ID адаптера");
-            Check(SetupDiCallClassInstaller(0x19, list, ref info), "Регистрация адаптера");
+            Check(SetupDiSetDeviceRegistryProperty(list, ref info, 1, ids, ids.Length), "Set adapter hardware ID");
+            Check(SetupDiCallClassInstaller(0x19, list, ref info), "Register display adapter");
             registered = true;
             var instance = new StringBuilder(240);
-            Check(SetupDiGetDeviceInstanceId(list, ref info, instance, instance.Capacity, out _), "Получение ID устройства");
+            Check(SetupDiGetDeviceInstanceId(list, ref info, instance, instance.Capacity, out _), "Read device instance ID");
             string id = instance.ToString();
-            if (!IsVdd(id)) throw new InvalidDataException("Windows вернула неизвестный тип адаптера");
+            if (!IsVdd(id)) throw new InvalidDataException("Windows returned an unknown adapter type.");
             // Windows validates the signed catalog and can show its own publisher dialog.
             Check(UpdateDriverForPlugAndPlayDevices(0, Hardware, Path.Combine(Folder, "MttVDD.inf"), 0, out var reboot),
-                  "Установка Virtual Display Driver");
+                  "Install Virtual Display Driver");
             using var owner = Registry.LocalMachine.CreateSubKey(OwnerKey);
             owner.SetValue("Instance", id);
             owner.SetValue("Inf", PublishedInf(id) ?? "");
+            AdapterService.Install();
             return reboot;
         }
         catch
         {
+            if (registered && OwnedInstance() != null)
+            {
+                AdapterService.Uninstall();
+                Registry.LocalMachine.DeleteSubKey(OwnerKey, false);
+            }
             if (registered) SetupDiCallClassInstaller(5, list, ref info);
             Cleanup(files);
             throw;
@@ -179,7 +191,7 @@ internal static class Driver
         };
         using var process = Process.Start(start)!;
         process.WaitForExit();
-        if (process.ExitCode is not 0 and not 3010) throw new Win32Exception(process.ExitCode, "Windows не удалила компонент P4");
+        if (process.ExitCode is not 0 and not 3010) throw new Win32Exception(process.ExitCode, "Windows could not remove a P4 component.");
     }
 
     internal static void Remove()
@@ -189,6 +201,7 @@ internal static class Driver
         using (var owner = Registry.LocalMachine.OpenSubKey(OwnerKey))
         {
             if (owner == null) return;
+            AdapterService.Uninstall();
             var id = OwnedInstance();
             var inf = owner.GetValue("Inf") as string;
             if (id != null)

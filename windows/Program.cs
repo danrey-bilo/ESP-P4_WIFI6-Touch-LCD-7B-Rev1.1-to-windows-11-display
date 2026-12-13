@@ -18,6 +18,13 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is ["--display-service"])
+        {
+            using var user = WindowsIdentity.GetCurrent();
+            if (!user.IsSystem) return 1;
+            AdapterService.RunMonitor();
+            return 0;
+        }
         ApplicationConfiguration.Initialize();
         if (args is ["--verify" or "--panel-test", var file])
             return Diagnostics.Run(file, args[0] == "--panel-test");
@@ -33,7 +40,7 @@ internal static class Program
                 case "--run": Run(); return 0;
                 case "--admin-touch":
                     if (!IsAdmin || !string.Equals(Environment.ProcessPath, Files.App, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("Выберите управление окнами администратора в меню установленной программы.");
+                        throw new InvalidOperationException("Choose 'Control elevated windows' from the installed app's tray menu.");
                     Run(true);
                     return 0;
                 case null:

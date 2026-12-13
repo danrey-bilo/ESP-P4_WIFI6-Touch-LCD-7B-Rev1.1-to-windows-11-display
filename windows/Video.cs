@@ -24,7 +24,7 @@ internal sealed class Video : IDisposable
         try { id = link.Send(frame.Type, Wire.Full, frame.Body); }
         catch (FrameRejected ex) when (frame.Type == Wire.Delta && ex.Code == 11)
         {
-            Files.Log("Восстановление опорного кадра P4");
+            Files.Log("Sending a new P4 keyframe to restore synchronization.");
             frame = codec.Key();
             id = link.Send(frame.Type, Wire.Full, frame.Body);
         }

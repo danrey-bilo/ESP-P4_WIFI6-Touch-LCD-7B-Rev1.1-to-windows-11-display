@@ -173,7 +173,7 @@ internal sealed class Touch
             }
             int error = Marshal.GetLastWin32Error();
             if (error == 21 && attempt < 2) { Thread.Sleep(1); continue; } // ERROR_NOT_READY
-            if (!reported) Files.Log($"Windows отклонила касание ({error})");
+            if (!reported) Files.Log($"Windows rejected touch input (code {error}).");
             reported = true;
             break;
         }

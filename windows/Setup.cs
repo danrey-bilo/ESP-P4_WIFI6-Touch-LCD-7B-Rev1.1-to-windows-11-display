@@ -13,7 +13,7 @@ internal sealed class Setup : Form
     {
         DropDownStyle = ComboBoxStyle.DropDownList,
         Bounds = new Rectangle(26, 231, 369, 36),
-        AccessibleName = "Порт платы"
+        AccessibleName = "Board port"
     };
     readonly Button install;
 
@@ -39,7 +39,7 @@ internal sealed class Setup : Form
                 }
             }
         }
-        catch (Exception ex) { Files.Log("Ярлык меню Пуск. " + ex.Message); }
+        catch (Exception ex) { Files.Log("Start menu shortcut. " + ex.Message); }
     }
 
     internal static bool AutoStart
@@ -59,7 +59,7 @@ internal sealed class Setup : Form
 
     internal Setup()
     {
-        Text = "Установка P4 Display";
+        Text = "P4 Display Setup";
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
         ClientSize = new Size(552, 482);
@@ -94,30 +94,30 @@ internal sealed class Setup : Form
         Controls.Add(banner);
         Controls.Add(new Label
         {
-            Text = "Отдельный рабочий стол Windows",
+            Text = "Extend your Windows desktop",
             Font = new Font("Segoe UI Semibold", 13),
             Bounds = new Rectangle(24, 122, 505, 32)
         });
         Controls.Add(new Label
         {
-            Text = "Подключите прошитую плату к разъёму USB. Выберите порт и проверьте надпись WAITING FOR WINDOWS на экране.",
+            Text = "Connect the board using the port marked USB. When the screen shows WAITING FOR WINDOWS, select the board below.",
             Bounds = new Rectangle(25, 164, 505, 68)
         });
         Controls.Add(ports);
-        var refresh = new Button { Text = "Обновить", Bounds = new Rectangle(409, 228, 116, 34) };
+        var refresh = new Button { Text = "Refresh", Bounds = new Rectangle(409, 228, 116, 34) };
         refresh.Click += (_, _) => RefreshPorts();
         Controls.Add(refresh);
         Controls.Add(new Label
         {
-            Text = $"Windows запросит права администратора для установки Virtual Display Driver {Driver.Version} (SignPath Foundation).",
+            Text = $"Setup requires administrator approval for Virtual Display Driver {Driver.Version} and the P4 Display Monitor service.",
             Bounds = new Rectangle(25, 282, 505, 53),
             ForeColor = Color.FromArgb(59, 76, 93)
         });
-        startup = new CheckBox { Text = "Запускать при входе в Windows", Checked = !File.Exists(Files.App) || AutoStart, AutoSize = true, Location = new Point(26, 341) };
+        startup = new CheckBox { Text = "Start P4 Display when I sign in", Checked = !File.Exists(Files.App) || AutoStart, AutoSize = true, Location = new Point(26, 341) };
         Controls.Add(startup);
         install = new Button
         {
-            Text = "Установить",
+            Text = "Install",
             Bounds = new Rectangle(366, 418, 158, 39),
             BackColor = Color.FromArgb(0, 101, 96),
             ForeColor = Color.White,
@@ -130,17 +130,17 @@ internal sealed class Setup : Form
         Controls.Add(install);
         Controls.Add(new Label
         {
-            Text = "Для некоммерческого использования   ·   PolyForm 1.0.0",
+            Text = "For noncommercial use   ·   PolyForm Noncommercial 1.0.0",
             ForeColor = Color.FromArgb(66, 90, 104),
             Bounds = new Rectangle(25, 377, 505, 29)
         });
         AcceptButton = install;
-        var close = new Button { Text = "Отмена", Bounds = new Rectangle(236, 418, 118, 39), DialogResult = DialogResult.Cancel };
+        var close = new Button { Text = "Cancel", Bounds = new Rectangle(236, 418, 118, 39), DialogResult = DialogResult.Cancel };
         Controls.Add(close);
         CancelButton = close;
         if (File.Exists(Files.App))
         {
-            var remove = new Button { Text = "Удалить", Bounds = new Rectangle(25, 418, 117, 39) };
+            var remove = new Button { Text = "Uninstall", Bounds = new Rectangle(25, 418, 117, 39) };
             remove.Click += (_, _) =>
             {
                 try { Uninstall(); Close(); }
@@ -155,7 +155,7 @@ internal sealed class Setup : Form
         ports.Items.Clear();
         var available = UsbPort.Connected().ToArray();
         ports.Items.AddRange(available);
-        if (available.Length == 0) ports.Items.Add("Подключите плату по USB-C");
+        if (available.Length == 0) ports.Items.Add("Connect the board over USB-C");
         if (ports.Items.Count == 1) ports.SelectedIndex = 0;
         install.Enabled = ports.SelectedItem is UsbPort;
     }
@@ -182,7 +182,7 @@ internal sealed class Setup : Form
                 if (!EventWaitHandle.TryOpenExisting(Program.Shutdown, out var handle)) return;
                 handle.Dispose();
             }
-            throw new InvalidOperationException("Сначала закройте P4 Display через значок в трее.");
+            throw new InvalidOperationException("Exit P4 Display from the system tray first.");
         }
     }
 
@@ -191,14 +191,14 @@ internal sealed class Setup : Form
         if (ports.SelectedItem is not UsbPort selected) return;
         Enabled = false;
         ControlBox = false;
-        install.Text = "Установка…";
+        install.Text = "Installing…";
         try
         {
             Driver.ReadPackage();
             StopApp();
-            install.Text = "Проверка…";
+            install.Text = "Checking…";
             var binding = await Task.Run(() => Link.Pair(selected));
-            install.Text = "Установка…";
+            install.Text = "Installing…";
             int state = await Task.Run(() => Elevated("--install-driver"));
             if (state != 0 && state != 10) return;
             Directory.CreateDirectory(Files.Folder);
@@ -211,7 +211,7 @@ internal sealed class Setup : Form
             Shortcut(true);
             using (var app = Registry.CurrentUser.CreateSubKey(Removal))
             {
-                app.SetValue("DisplayName", "P4 Display для Waveshare 7B");
+                app.SetValue("DisplayName", "P4 Display for Waveshare 7B");
                 app.SetValue("DisplayIcon", Files.App);
                 app.SetValue("DisplayVersion", Files.Version);
                 app.SetValue("UninstallString", $"\"{Files.App}\" --remove");
@@ -219,8 +219,8 @@ internal sealed class Setup : Form
                 app.SetValue("NoRepair", 1);
             }
             Files.Open(Files.App, "--run");
-            MessageBox.Show(this, state == 10 ? "Для завершения установки Windows запросила перезагрузку." :
-                "Программа запущена. В параметрах дисплея Windows можно перетащить экран P4 на нужную сторону. Оставьте основной монитор главным.",
+            MessageBox.Show(this, state == 10 ? "Restart Windows to finish installing P4 Display." :
+                "P4 Display is running. Open Display settings to position P4 beside your main display. Keep your current display set as primary.",
                 Files.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
             Close();
         }
@@ -230,13 +230,13 @@ internal sealed class Setup : Form
         }
         finally
         {
-            if (!IsDisposed) { install.Text = "Установить"; Enabled = true; ControlBox = true; }
+            if (!IsDisposed) { install.Text = "Install"; Enabled = true; ControlBox = true; }
         }
     }
 
     internal static void Uninstall()
     {
-        if (MessageBox.Show("Удалить P4 Display, его автозапуск и установленный им виртуальный адаптер? Прошивка платы сохранится.",
+        if (MessageBox.Show("Remove P4 Display, its startup entry, monitor service and virtual display adapter? The board firmware will remain installed.",
             Files.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         StopApp();
         if (Elevated("--remove-driver") != 0) return;

@@ -1,15 +1,17 @@
-# Прошивка Waveshare 7B
+# Flash and restore a Waveshare 7B
 
-[Скачать комплект](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/latest) · [Установка Windows](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display#windows) · [Разметка памяти](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/blob/main/docs/TECHNICAL.md#flash)
+[Download v1.2.1](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/tag/v1.2.1) · [Windows setup](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display#windows) · [Flash layout](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/blob/main/docs/TECHNICAL.md#flash)
 
 > [!IMPORTANT]
-> Перед подключением прочитайте маркировку на обороте. Нужна **ESP32-P4-WIFI6-Touch-LCD-7B**, **Rev1.1**, **1024 × 600**, с ранним ESP32-P4 **v1.x**, 32 МиБ флеш-памяти и 32 МиБ PSRAM. Rev1.1 обозначает ревизию платы. Версию чипа отдельно проверит программа. На плате другой модели не подтверждайте запись, даже если проверка чипа прошла.
+> Check the markings on the back of your board. This package targets **ESP32-P4-WIFI6-Touch-LCD-7B**, **Rev1.1**, **1024 × 600**, with **ESP32-P4 v1.x** silicon, 32 MiB flash and 32 MiB PSRAM. Rev1.1 is the PCB revision. The installer checks the chip revision separately. Only confirm a write on this exact board model.
 
-## 1. Подготовьте комплект
+**Already running P4 Display 1.2.0?** The automatic monitor disconnect feature is part of the Windows package. You can [update the Windows app](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display#windows) without reflashing the board.
 
-Скачайте архив **P4Display-Firmware-7B-v1.2.0.zip** из раздела **Assets**. Встроенный в GitHub архив `Source code` содержит исходники без готовых образов. Распакуйте комплект в отдельную локальную папку с правом записи, например `C:\P4\Firmware`. Оставьте минимум 150 МБ свободного места для чтения и сохранения флеш-памяти.
+## 1. Prepare the firmware package
 
-Установите [Python 3.12 x64 для Windows](https://www.python.org/downloads/windows/) с компонентом Python Launcher. Откройте PowerShell в распакованной папке, где лежат `flash.py` и три файла `.bin`. Выполните по очереди следующие команды.
+Download **P4Display-Firmware-7B-v1.2.1.zip** from the release assets. The GitHub `Source code` archives do not include the compiled images. Extract the firmware ZIP to a writable local folder such as `C:\P4\Firmware`. Allow at least 150 MB of free space for reading, verifying and backing up the flash.
+
+Install [Python 3.12 x64 for Windows](https://www.python.org/downloads/windows/) with the Python Launcher. Open PowerShell in the extracted folder containing `flash.py` and the three `.bin` files. Run these commands in order.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -17,51 +19,53 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe .\flash.py check
 ```
 
-Команда `check` проверяет SHA-256 образов, заголовок приложения и таблицу разделов. Подключать плату пока не требуется. При ошибке скачайте архив заново и сравните его хеш с файлом `SHA256SUMS.txt` в релизе.
+The `check` command verifies the image hashes, application header and partition table offline. If it fails, download the ZIP again and compare its hash with `SHA256SUMS.txt` on the release page.
 
-## 2. Найдите порт прошивки
+## 2. Find the programming port
 
-1. Если P4 Display уже установлен, выберите **Отключить и выйти** в трее. Закройте мониторы порта и другие программы, которые используют плату.
-2. Подключите один кабель USB-C с передачей данных к **USB TO UART** (H1). Оставьте второй USB-C и большой USB-A свободными.
-3. Откройте **Диспетчер устройств → Порты (COM и LPT)**. Найдите появившийся **USB-Enhanced-SERIAL CH343**. Если его нет, проверьте кабель и [драйвер CH343 от WCH](https://www.wch-ic.com/downloads/CH343SER_EXE.html).
-4. Посмотрите номер порта. Далее `COM4` приведён для примера. Замените его своим значением.
+1. If P4 Display is running, choose **Disconnect and exit** in the system tray. Close serial consoles and other programs that use the board.
+2. Connect one USB-C data cable to **USB TO UART** (H1). Leave the other USB-C port and the large USB-A port empty.
+3. Open **Device Manager → Ports (COM & LPT)**. Look for the new **USB-Enhanced-SERIAL CH343** entry. If it is missing, check the cable and the [CH343 driver from WCH](https://www.wch-ic.com/downloads/CH343SER_EXE.html).
+4. Note the port number. Replace `COM4` in the examples with the port shown for your board.
 
-## 3. Сохраните свою копию и установите прошивку
+## 3. Back up the board and install
 
 ```powershell
 .\.venv\Scripts\python.exe .\flash.py install --port COM4
 ```
 
-Программа проверит CH343, модель и ревизию чипа, объём памяти и состояние защиты. Она прочитает все 32 МиБ, сверит данные с платой, проверит разметку и сохранит исходный образ в `backups\<идентификатор платы>\original.bin` вместе с `original.sha256`. Это занимает несколько минут. На этапе чтения экран может погаснуть.
+The installer checks the CH343 bridge, chip model, revision, flash size and security settings. It reads all 32 MiB, verifies the read against the board, checks the layout and saves the original image as `backups\<board-id>\original.bin` with `original.sha256`. This can take several minutes. The screen may go dark during the read.
 
-**Перед подтверждением** скопируйте папку `backups` в надёжное место. Дамп может содержать личные данные. Никому его не отправляйте. Если первоначальная копия уже существует, программа сохранит её и проверит контрольную сумму.
+**Before you confirm the write**, copy the entire `backups` folder to a safe location. The dump may contain private data. Never upload or share it. The installer verifies any existing backup and keeps the first copy intact.
 
-| Что найдено | Что будет записано |
+| Detected state | Planned writes |
 | --- | --- |
-| Распознанная заводская таблица и свободный участок | Приложение по `0xF10000`, затем таблица по `0x8000` |
-| Уже установлен P4 Display с этой разметкой | Только отличающиеся данные приложения |
-| Полностью чистая память, все байты `FF` | Приложение, загрузчик по `0x2000` и таблица |
-| Другая разметка, занятое место, неподдерживаемый чип или включённая защита | Автоматическая запись остановится |
+| Recognized factory layout with an empty slot | Application at `0xF10000`, then the table at `0x8000` |
+| P4 Display already installed with this layout | Only the application slot, if its contents changed |
+| Completely blank flash, all bytes `FF` | Application, bootloader at `0x2000`, then the table |
+| Unknown layout, occupied slot, unsupported chip, Secure Boot or flash encryption enabled | The installer stops before writing |
 
-Сверьте список областей. Для подтверждения введите **INSTALL** заглавными буквами и нажмите Enter. До этого момента можно отменить запись пустой строкой. Дождитесь сообщения `Verified. Board restarted.` или `Already up to date.`. Не отключайте кабель во время записи. Каждая область проверяется перед переходом к следующей.
+Review the proposed regions. Type **INSTALL** in uppercase and press Enter to proceed. Press Enter without typing anything to cancel. Keep the cable connected until you see `Verified. Board restarted.` or `Already up to date.`. The installer verifies each region before writing the next one.
 
-После запуска на панели появится **WAITING FOR WINDOWS**. Переставьте тот же кабель в **USB** (H2) и [установите программу для Windows](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display#windows).
+When the screen shows **WAITING FOR WINDOWS**, move the cable to **USB** (H2) and follow [Windows setup](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display#windows).
 
 > [!WARNING]
-> Не записывайте `p4screen.bin` с адреса `0x0` и не объединяйте файлы с заполнением промежутков. Между таблицей и приложением расположены заводские данные. Полное стирание удалит их.
+> Do not flash `p4screen.bin` at `0x0` or merge the images with padding between them. The gaps contain factory data. A full-chip erase destroys that data.
 
-## Обновление и восстановление
+<a id="restore"></a>
 
-**Обновление.** Распакуйте новую версию в новую папку. До запуска скопируйте в неё свою прежнюю папку `backups` целиком. Снова выполните шаги 1–3. Если потерять первоначальную копию, новая копия сохранит только состояние, которое сейчас находится на плате.
+## Update or restore
 
-**Возврат.** В папке с проверенной копией и комплектом прошивки снова подключите **USB TO UART**. Укажите актуальный порт.
+**Update.** Extract the new release into a separate folder. Copy your original `backups` folder into it before running the installer. Repeat steps 1–3. Without your first backup, the installer can only save the current state of the board.
+
+**Restore.** Use the firmware folder that contains your verified backup. Reconnect **USB TO UART** and substitute your current COM port.
 
 ```powershell
 .\.venv\Scripts\python.exe .\flash.py restore --port COM4
 ```
 
-Программа проверит идентификатор платы, SHA-256 копии, текущую разметку и неизменность областей за пределами установки. Введите **RESTORE** только после проверки списка записей. Восстановится состояние на момент первого резервного копирования. Если память тогда была пустой, она снова станет пустой.
+The installer checks the board ID, backup SHA-256, current partition layout and all regions outside the installation. Review the proposed writes, then type **RESTORE**. This returns the board to its state at the time of the first backup. If it was blank, it will be blank again.
 
-**Если проверка прервана.** При отказе до записи нажмите RESET для выхода из загрузчика. Если питание пропало во время записи, сохраните папку `backups`, подключите стабильное питание и повторите проверку через H1. При сообщениях `Unknown partition layout`, `Other flash contents changed` или `Backup checksum mismatch` автоматическое восстановление остановится. Не подменяйте хеши и не используйте чужой дамп. Сохраните текст ошибки без личных идентификаторов для [обращения в Issues](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/issues).
+**If a check fails.** After a refusal before writing, press RESET to leave the bootloader. If power failed during a write, keep the backup, restore stable power and reconnect through H1. Automatic recovery stops on `Unknown partition layout`, `Other flash contents changed` or `Backup checksum mismatch`. Keep the original hashes intact and use only your own backup. When [reporting a problem](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/issues), include the error text with identifying information removed.
 
-[Документация esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/esptool/basic-commands.html) · [Схема платы](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-7B/ESP32-P4-WIFI6-Touch-LCD-7B.pdf)
+[esptool documentation](https://docs.espressif.com/projects/esptool/en/latest/esp32p4/esptool/basic-commands.html) · [Board schematic](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-7B/ESP32-P4-WIFI6-Touch-LCD-7B.pdf)

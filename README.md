@@ -1,128 +1,139 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" width="100%" alt="P4 Display — сенсорный монитор Windows 11 на Waveshare 7B Rev1.1">
+  <img src="docs/assets/hero.svg" width="100%" alt="P4 Display — a USB-C touchscreen for Windows 11 on Waveshare 7B Rev1.1">
 </p>
 
 <p align="center">
-  <a href="https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/latest"><strong>Скачать v1.2.0</strong></a>　·　
-  <a href="docs/FLASH.md">Прошивка</a>　·　
-  <a href="#windows">Установка на ПК</a>　·　
-  <a href="#help">Решение проблем</a>　·　
-  <a href="docs/TECHNICAL.md">Устройство и сборка</a>
+  <a href="https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/latest"><strong>Download v1.2.1</strong></a>　·　
+  <a href="docs/FLASH.md">Flash the board</a>　·　
+  <a href="#windows">Windows setup</a>　·　
+  <a href="#help">Troubleshooting</a>　·　
+  <a href="docs/TECHNICAL.md">How it works</a>
 </p>
 
-**P4 Display** превращает семидюймовую Waveshare 7B в отдельный сенсорный монитор Windows 11. Перетащите на него окно с графиками, плеером или панелью управления. Касания работают в пределах этого экрана, основной монитор остаётся свободным.
+**P4 Display** turns the seven-inch Waveshare 7B into a second touchscreen for Windows 11. Move a dashboard, music player or Task Manager onto the panel and control it there. Touch input stays inside the P4 desktop.
 
-В рабочем режиме один кабель USB-C передаёт изображение на плату и касания обратно в Windows. Wi-Fi и учётная запись не нужны. Для создания дополнительного рабочего стола на ПК устанавливается виртуальный видеодрайвер.
+One USB-C cable carries the picture to the board and up to five touch contacts back to Windows. The desktop runs locally without Wi-Fi or an online account.
 
-## Скачать
+> [!TIP]
+> **New in 1.2.1 — unplug the board to remove its screen.** Windows drops the virtual monitor when you disconnect P4 or exit the app. With the tray app running, reconnect the paired board to bring the screen back. If you already have 1.2.0 firmware, just [update the Windows app](#windows).
 
-| Файл | Когда нужен |
+## Downloads
+
+| Release asset | What you get |
 | --- | --- |
-| [**Прошивка 7B** · ZIP](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.0/P4Display-Firmware-7B-v1.2.0.zip) | При первой установке на плату. Внутри три образа, `flash.py`, проверка и инструкция по восстановлению |
-| [**P4 Display для Windows 11 x64** · EXE](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.0/P4Display-Setup.exe) | Установщик, программа в трее и Virtual Display Driver 26.12.3 |
-| [**SHA256SUMS.txt**](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.0/SHA256SUMS.txt) | Контрольные суммы обоих файлов |
+| [**Windows 11 x64 installer** · EXE](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.1/P4Display-Setup.exe) | Tray app, P4 Display Monitor service and Virtual Display Driver 26.12.3 |
+| [**7B firmware** · ZIP](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.1/P4Display-Firmware-7B-v1.2.1.zip) | Three binary images, a Python installer, backup and restore support, and a flashing guide |
+| [**SHA256SUMS.txt**](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.1/SHA256SUMS.txt) | SHA-256 checksums for both downloads |
 
 <details>
-<summary>Как проверить загрузку в PowerShell</summary>
+<summary>Verify the downloads in PowerShell</summary>
 
-Откройте папку скачанных файлов в PowerShell. Сравните значения `Hash` с одноимёнными строками в `SHA256SUMS.txt`.
+Open PowerShell in your download folder. Compare each `Hash` with the line for the same filename in `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash .\P4Display-Setup.exe, .\P4Display-Firmware-7B-v1.2.0.zip -Algorithm SHA256
+Get-FileHash .\P4Display-Setup.exe, .\P4Display-Firmware-7B-v1.2.1.zip -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
-Собственной цифровой подписи у установщика P4 Display нет. Встроенные каталог и библиотека драйвера подписаны SignPath Foundation. Сценарий сборки проверяет хеш архива, подписи и сертификат. Оставьте проверку подписей Windows включённой.
+The P4 Display installer and monitor service are unsigned. The bundled driver catalog and DLL are signed by SignPath Foundation. The build checks the archive hash, both signatures and the signing certificate. Keep Windows driver signature enforcement enabled.
 
 </details>
 
-## Совместимость
+## Compatibility
 
 > [!IMPORTANT]
-> Сверьте **все три надписи** на обратной стороне платы. Нужны **ESP32-P4-WIFI6-Touch-LCD-7B**, **1024×600 Pixels** и **Rev1.1**. У плат со схожими названиями могут отличаться экран, распиновка и разметка памяти.
+> Check all three markings on the back of your board. Look for **ESP32-P4-WIFI6-Touch-LCD-7B**, **1024×600 Pixels** and **Rev1.1**. Similar boards can use different panels, pin assignments and flash layouts.
 
-| Параметр | Требование |
+| Component | Requirement |
 | --- | --- |
-| Микроконтроллер | Ранний ESP32-P4 v1.x. На физической плате проверена версия v1.3. Микросхемы v3.x требуют другой сборки |
-| Память и панель | 32 МиБ флеш-памяти, 32 МиБ PSRAM, EK79007, сенсор GT911 |
-| Разметка | Известная заводская таблица со свободным участком, установленный P4 Display или полностью чистая память |
-| ПК | Windows 11 x64, основной монитор и [.NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Для установки драйвера нужны права администратора |
-| Для прошивки | [Python 3.12](https://www.python.org/downloads/windows/), `esptool 5.7.0` и кабель USB-C с передачей данных |
+| Chip | Early ESP32-P4 **v1.x** silicon. Hardware tests used v1.3. Silicon v3.x needs a different build |
+| Board | 32 MiB flash, 32 MiB PSRAM, EK79007 LCD and GT911 touch controller |
+| Flash layout | Recognized factory layout with a free slot, an existing P4 Display installation or completely blank flash |
+| Computer | Windows 11 x64, a primary monitor and [.NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed system-wide. Setup requires administrator approval |
+| Flashing only | [Python 3.12](https://www.python.org/downloads/windows/), `esptool 5.7.0` and a USB-C data cable |
 
-## Два разъёма, один кабель
+## Two ports, one cable
 
-| Шаг | Надпись на плате | Подключение |
+| Step | Board label | Use |
 | :---: | --- | --- |
-| **1** | **USB TO UART** · H1 | Запись и восстановление прошивки через CH343. Номер COM найдите в диспетчере устройств |
-| **2** | **USB** · H2 | Основной режим. После прошивки переставьте сюда тот же кабель. Номер COM обычно изменится |
-| — | **USB-A** · J1 | Большой прямоугольный разъём оставьте свободным |
+| **1** | **USB TO UART** · H1 | Flash or restore through the CH343 bridge. Find its COM number in Device Manager |
+| **2** | **USB** · H2 | Run the display. Move the same cable here after flashing. Windows will usually assign a different COM number |
+| — | **USB-A** · J1 | Leave the large rectangular connector empty |
 
-### 1. Прошивка платы
+### 1. Flash the board
 
-Откройте [пошаговую инструкцию по прошивке](docs/FLASH.md). Распакуйте ZIP, подключите **USB TO UART** и запустите `flash.py install` с номером своего порта. Перед записью программа сверит полную резервную копию с платой, проверит разметку и запросит подтверждение **INSTALL**.
+Follow the [flashing and recovery guide](docs/FLASH.md). Extract the firmware ZIP, connect **USB TO UART** and run `flash.py install` with the port number for your board. Before asking you to type **INSTALL**, the tool reads the entire flash, verifies it against the device and checks the layout.
 
-Сохраните папку `backups` отдельно. Она нужна для возврата к исходному состоянию. После перезагрузки дождитесь **WAITING FOR WINDOWS** и переставьте кабель в **USB**.
+Keep a private copy of the `backups` folder. You will need it to restore the previous firmware. When the board restarts and shows **WAITING FOR WINDOWS**, move the cable to **USB**.
 
 <a id="windows"></a>
 
-### 2. Установка на ПК
+### 2. Install or update the Windows app
 
-1. Установите **.NET Desktop Runtime 10 x64**. На странице Microsoft выберите именно **Desktop Runtime** для Windows.
-2. Запустите [P4Display-Setup.exe](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.0/P4Display-Setup.exe). Выберите порт с пометкой **USB / ESP32-P4**. Если плата подключена после открытия окна, нажмите **Обновить**.
-3. Выберите, запускать ли программу при входе. Нажмите **Установить** и подтвердите запрос Windows на установку драйвера. Если Windows попросит перезагрузку, выполните её.
-4. Откройте **Параметры → Система → Дисплей**. Для P4 выберите **Расширить эти экраны**, разрешение **1024 × 600** и альбомную ориентацию. Оставьте прежний монитор главным. Перетащите прямоугольник P4 на удобную сторону основного экрана.
-5. Перенесите на P4 «Блокнот» и коснитесь его меню. Для переноса активного окна между мониторами можно использовать <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd> или <kbd>→</kbd>.
+1. Install **.NET Desktop Runtime 10 x64** for all users. Select **Desktop Runtime** on the Microsoft download page.
+2. If you are updating, exit the existing P4 Display app from its tray menu. Connect the flashed board to **USB**.
+3. Run [P4Display-Setup.exe](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases/download/v1.2.1/P4Display-Setup.exe). Select the **USB / ESP32-P4** port. If you plugged in the board after opening Setup, click **Refresh**.
+4. Choose whether to start the app at sign-in. Click **Install** and approve the Windows prompt for the driver and monitor service. Restart if Windows asks you to.
+5. Open **Settings → System → Display**. Select **Extend these displays** and set P4 to **1024 × 600** in landscape orientation. Keep your existing monitor primary. Drag the P4 rectangle to the side where the panel sits.
+6. Move Notepad to P4 and tap its menu. To move the active window between screens, press <kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>←</kbd> or <kbd>→</kbd>.
 
-Установщик проверяет ответ прошивки и запоминает выбранную плату на этом ПК. После переподключения программа ищет её по идентификатору, даже если изменился номер COM. Для выбора другой платы снова откройте установщик.
+Setup verifies the firmware response and saves the pairing on this PC. A new COM number does not break the pairing. To pair a different board, run Setup again.
 
-### 3. Управление касаниями
+### 3. Check automatic disconnect
 
-Щёлкните правой кнопкой по значку монитора в трее. **Сенсор P4** включает до пяти одновременных касаний. Если монитор стал главным, дублирует другой экран или исчез, программа прекращает передачу касаний.
+With both screens active, unplug the USB-C cable. The P4 screen should disappear from **Settings → System → Display**. The driver stays installed and its adapter may appear disabled in Device Manager. Reconnect the same board with the tray app running. Windows should extend the desktop again after the board answers.
 
-**Для «Диспетчера задач» и других окон с повышенными правами** выберите **Управлять окнами администратора…** и подтвердите UAC на основном мониторе. Режим действует до выхода из программы. Запуск при входе остаётся с обычными правами. Защищённый экран UAC с панели не управляется.
+The **P4 Display Monitor** service starts with Windows and controls only the virtual adapter created by Setup. The tray app handles video and touch. If **Start at sign-in** is off, launch **P4 Display 7B** from Start when you want to use the screen.
 
-В меню также доступны **Параметры экрана**, **Запуск при входе**, **Открыть журнал** и **Отключить и выйти**. Для ручного запуска откройте **Пуск → P4 Display 7B**.
+### 4. Use touch and elevated windows
 
-## Чёткость и скорость
+Right-click the monitor icon in the system tray. **P4 touch input** enables up to five contacts. The app suspends touch when P4 is primary, mirrored, overlapping another screen or disconnected.
 
-Каждый новый кадр полностью собирается в скрытом буфере 1024 × 600. Дисплей переключает буферы после сборки. Текст сразу выводится в родном разрешении, без размытого предварительного кадра. После перевода в цветовой формат панели RGB565 сжатие выполняется без потерь.
+For **Task Manager** or another elevated app, choose **Control elevated windows…** and approve UAC on your main monitor. This runs the tray app as administrator until you exit. Sign-in startup keeps standard privileges. The panel cannot control the protected UAC desktop.
 
-| Сценарий на USB · H2 | Подтверждённые кадры/с |
+The tray menu also includes **Display settings**, **Start at sign-in**, **Open log** and **Disconnect and exit**.
+
+## Picture quality and performance
+
+The board assembles each new 1024 × 600 frame in a hidden buffer before switching the LCD to it. Text appears at native resolution without a blurry preview. Compression is lossless after conversion to the panel's RGB565 color format.
+
+| USB · H2 test scene | Acknowledged frames per second |
 | --- | ---: |
-| Движущийся график на всей площади | **20,6** |
-| Вертикальная прокрутка текста | **43,0** |
-| Небольшой движущийся элемент | **44,7** |
+| Moving full-screen chart | **20.6** |
+| Vertical text scrolling | **43.0** |
+| Small moving element | **44.7** |
 
-Это [синтетические замеры прототипа 1.1.x](docs/TECHNICAL.md#measurements) на физической плате v1.3. Скорость зависит от содержимого. Фотографии и видео с большим количеством меняющихся пикселей передаются медленнее. Стабильные 30 кадров/с во всех приложениях не гарантируются. Счётчик в трее учитывает только новые подтверждённые кадры. Надпись **«покой»** при неподвижной картинке означает, что повторная передача не нужна.
+These [synthetic measurements](docs/TECHNICAL.md#measurements) came from the 1.1.x prototype on physical v1.3 silicon. Throughput depends on how much the picture changes. Photos and video often compress poorly, so a steady 30 fps is not guaranteed. The tray counter measures new frames acknowledged by the board. **Idle** means the current picture needs no update.
 
 <a id="help"></a>
 
-## Если что-то пошло не так
+## Troubleshooting
 
-| Симптом | Что проверить |
+| Symptom | What to check |
 | --- | --- |
-| Порт не появляется | Используйте кабель передачи данных. Для прошивки нужен H1 с CH343, для работы — H2 с USB Serial/JTAG. Закройте программы, занявшие COM, и нажмите **Обновить** |
-| На плате постоянно **WAITING FOR WINDOWS** | Запустите программу через «Пуск». Проверьте значок в трее. Если выбрана другая плата, повторите установку с нужным портом |
-| Windows не включила экран, код −1 | Откройте параметры дисплеев, включите расширение и проверьте, что у P4 есть собственная область 1024 × 600 без перекрытий |
-| Обнаружен другой Virtual Display Driver | Установщик оставляет чужую конфигурацию без изменений. Проверьте, какой программе она нужна, перед удалением или переносом |
-| Кружок касания виден, окно не реагирует | Проверьте **Сенсор P4** и меню обычного «Блокнота». Для окна администратора запустите соответствующий режим в трее |
-| На плате **TOUCH ERROR** | Полностью отключите питание и снова подключите плату. Проверьте модель и ревизию. Программа не передаёт касания при недоступном GT911 |
-| Нужна диагностика | Выберите **Открыть журнал**. Перед публикацией фрагмента в [Issues](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/issues) уберите личные пути и идентификаторы |
+| No port appears | Use a data cable. Flash through H1 with CH343 and run through H2 with USB Serial/JTAG. Close serial consoles and click **Refresh** |
+| The panel stays on **WAITING FOR WINDOWS** | Start the tray app and check its status. If it is paired with another board, run Setup again and select the correct port |
+| The virtual screen stays after unplugging | Check that version 1.2.1 is installed. Open `services.msc` and check **P4 Display Monitor**. If it is missing or stopped, reconnect the board and run Setup again. You can disconnect just P4 in Display settings in the meantime |
+| No screen after reconnecting | Check the tray app and the service. Wait for the firmware handshake. Check **Extend these displays** and the 1024 × 600 mode |
+| Windows cannot enable P4, code −1 | Check that P4 has its own area of the desktop and that it does not overlap another display |
+| Another Virtual Display Driver installation was found | Setup preserves the existing configuration. Identify the application using it before making changes |
+| A touch circle appears but the window ignores taps | Check **P4 touch input** and try Notepad. For elevated windows, use **Control elevated windows…** in the tray menu |
+| The panel shows **TOUCH ERROR** | Disconnect power, reconnect and check the board model and revision. Touch input requires a working GT911 |
+| Need a diagnostic log | Click **Open log**. Remove personal paths and device IDs before sharing an excerpt in [Issues](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/issues) |
 
-## Обновление и удаление
+## Remove or restore
 
-- **Обновить Windows-программу.** Завершите её через трей, подключите работающую плату и запустите новый EXE. Выберите плату повторно. Совместимый драйвер этой установки сохраняется.
-- **Удалить с ПК.** Откройте **Параметры → Приложения → Установленные приложения → P4 Display для Waveshare 7B → Удалить**. Программа предложит удалить свой адаптер и автозапуск. Прошивка на плате сохранится.
-- **Вернуть прежнюю прошивку.** Подключите **USB TO UART** и следуйте [инструкции восстановления](docs/FLASH.md#обновление-и-восстановление). Понадобится собственная папка `backups`.
+- **Remove the Windows software.** Open **Settings → Apps → Installed apps → P4 Display for Waveshare 7B → Uninstall**. This removes the tray app, startup entry, monitor service and its virtual adapter. The board keeps its firmware.
+- **Restore the previous firmware.** Connect **USB TO UART** and follow the [restore instructions](docs/FLASH.md#restore) with your own `backups` folder.
 
-## Для разработчиков
+## Development
 
-[Аппаратная часть и протокол](docs/TECHNICAL.md) · [Сборка из исходников](docs/TECHNICAL.md#build) · [Тесты прошивальщика](tests/test_flash.py) · [История выпусков](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases)
+[Hardware and protocol](docs/TECHNICAL.md) · [Build from source](docs/TECHNICAL.md#build) · [Flash tests](tests/test_flash.py) · [Release history](https://github.com/danrey-bilo/ESP-P4_WIFI6-Touch-LCD-7B-Rev1.1-to-windows-11-display/releases)
 
-В `windows/` находится программа на C# и WinForms, в `firmware/main/` — прошивка ESP-IDF на C. Сценарий `Build-Release.ps1` собирает EXE, ZIP и контрольные суммы. Идентификаторы платы, дампы, журналы и настройки привязки хранятся локально.
+The C# WinForms app and monitor service live in `windows/`. The ESP-IDF firmware is in `firmware/main/`. Run `Build-Release.ps1` to produce the EXE, firmware ZIP and checksums. Board IDs, flash backups, logs and pairing files stay local.
 
-## Лицензия
+## License
 
-© 2026 **danrey-bilo** · [PolyForm Noncommercial 1.0.0](LICENSE)
+Copyright © 2026 **danrey-bilo** · [PolyForm Noncommercial 1.0.0](LICENSE)
 
-Оригинальные код, документацию и графику можно использовать, изменять и распространять в некоммерческих целях с соблюдением [условий лицензии](LICENSE). Для коммерческого использования, включая продажу устройств с этой прошивкой и платное распространение программы, нужно отдельное разрешение правообладателя. [Сторонние компоненты](THIRD_PARTY.md) сохраняют собственные лицензии.
+You may use, modify and share the original code, documentation and artwork for noncommercial purposes under the [license terms](LICENSE). Commercial use, including selling devices with this firmware or distributing the software for payment, requires separate permission from the copyright holder. [Third-party components](THIRD_PARTY.md) retain their own licenses.

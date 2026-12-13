@@ -5,7 +5,7 @@ using System.Text;
 
 namespace P4Display;
 
-internal sealed class FrameRejected(int code) : Exception($"P4 отклонил кадр. Код {code}")
+internal sealed class FrameRejected(int code) : Exception($"P4 rejected the frame (code {code}).")
 {
     internal int Code => code;
 }
@@ -68,7 +68,7 @@ internal sealed class Link : IDisposable
     internal static BoardBinding Pair(UsbPort selected)
     {
         if (!UsbPort.Connected().Contains(selected))
-            throw new IOException("Состав USB-устройств изменился. Обновите список.");
+            throw new IOException("The connected USB devices changed. Refresh the list.");
         using var link = Connect(selected, CancellationToken.None);
         link.Send(Wire.Idle);
         return new BoardBinding(link.identity!, selected.Bridge);
@@ -79,15 +79,15 @@ internal sealed class Link : IDisposable
 
     void Identify(CancellationToken cancel)
     {
-        if (!ready.Wait(6500, cancel)) throw new TimeoutException("Нет ответа P4. Проверьте USB-C и прошивку.");
+        if (!ready.Wait(6500, cancel)) throw new TimeoutException("No response from P4. Check the USB-C cable and firmware.");
         Check();
         Send(Wire.Ping, new Rectangle(3, 0, 0, 0));
-        if (!NativeFrames) throw new IOException("Для вывода целых кадров обновите прошивку P4");
+        if (!NativeFrames) throw new IOException("Update the P4 firmware to enable full frames.");
     }
 
     void Check()
     {
-        if (fault is { } error) throw new IOException("USB отключён", error);
+        if (fault is { } error) throw new IOException("USB disconnected", error);
     }
 
     internal uint Send(uint format, Rectangle r = default, ReadOnlyMemory<byte> body = default)
@@ -109,7 +109,7 @@ internal sealed class Link : IDisposable
                 throw new FrameRejected(ack.Status);
             }
         }
-        throw new TimeoutException("P4 не подтвердил кадр");
+        throw new TimeoutException("P4 did not acknowledge the frame.");
     }
 
     void Handle(string line)

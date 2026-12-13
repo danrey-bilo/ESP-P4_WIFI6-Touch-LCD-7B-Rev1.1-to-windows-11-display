@@ -154,7 +154,7 @@ internal sealed class Benchmark : Form
         paints++;
         if (interactive)
         {
-            g.DrawString(hits == 2 ? "Оба касания приняты" : "P4    •    Коснитесь 1, затем 2", label, Brushes.White, new Point(512, 23), format);
+            g.DrawString(hits == 2 ? "Both taps registered" : "P4    •    Tap 1, then 2", label, Brushes.White, new Point(512, 23), format);
             for (int i = 0; i < 2; i++)
             {
                 g.FillRectangle(i <= hits ? mint : fill, buttons[i]);
@@ -167,23 +167,23 @@ internal sealed class Benchmark : Form
 
         string title = ms switch
         {
-            < 4600 => "Отклик интерфейса",
-            < 10100 => "Плавность движения",
-            < 15800 => "Прокрутка текста",
-            _ => "Проверка целого кадра"
+            < 4600 => "Interface response",
+            < 10100 => "Motion smoothness",
+            < 15800 => "Text scrolling",
+            _ => "Full frame check"
         };
         g.DrawString(title, heading, Brushes.White, 46, 72);
         g.DrawLine(line, 48, 132, 976, 132);
         if (ms < 4600)
         {
-            g.DrawString("Обновление небольшой области", detail, muted, 48, 185);
+            g.DrawString("Small area updates", detail, muted, 48, 185);
             g.FillRectangle(fill, 64, 324, 896, 8);
             float x = (float)(512 + 422 * Math.Sin(ms * 0.0027));
             g.FillEllipse(mint, x - 22, 306, 44, 44);
         }
         else if (ms < 10100)
         {
-            g.DrawString("Движение графика по всей ширине", detail, muted, 48, 155);
+            g.DrawString("Chart moving across the screen", detail, muted, 48, 155);
             for (int y = 218; y < 569; y += 68) g.DrawLine(line, 16, y, 1008, y);
             for (int i = 0; i < 64; i++)
             {
@@ -199,8 +199,8 @@ internal sealed class Benchmark : Form
         }
         else
         {
-            string[] rows = ["Передача изображения","Виртуальный рабочий стол","Сенсорный ввод","Обновление областей",
-                             "Масштабирование на плате","Отрисовка текста","Проверка скорости","Качество изображения"];
+            string[] rows = ["Frame transfer","Extended desktop","Touch input","Region updates",
+                             "Display scaling","Text rendering","Speed test","Image quality"];
             int shift = (int)((Math.Min(ms, 15800) - 10100) * 0.32);
             g.SetClip(new Rectangle(0, 138, 1024, 462));
             for (int i = 0; i < 9; i++)
@@ -266,9 +266,11 @@ internal sealed class Benchmark : Form
         try
         {
             using var mutex = new Mutex(true, @"Local\P4Display7B-Running", out bool primary);
-            if (!primary) throw new InvalidOperationException("Сначала выйдите из P4 Display в трее");
-            using var board = Link.Connect(UsbPort.ForDiagnostics(), CancellationToken.None);
+            if (!primary) throw new InvalidOperationException("Exit P4 Display from the system tray first.");
+            var port = UsbPort.ForDiagnostics();
+            using var board = Link.Connect(port, CancellationToken.None);
             if (!Touch.Initialize() || !board.TouchPresent) throw new IOException("GT911 unavailable");
+            using var monitor = DisplayPresence.Open(port, board, CancellationToken.None);
             var target = Displays.Attach(CancellationToken.None);
             output.WriteLine($"{target.Name} {target.Bounds} {board.PortName} native={board.NativeFrames}");
             using var window = new Benchmark(target, board, TextWriter.Synchronized(output), test == "--touch-test");
